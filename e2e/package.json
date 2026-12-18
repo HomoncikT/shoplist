@@ -1,0 +1,26 @@
+{
+  "name": "@shoplist/e2e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke --project=chromium",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "test:visual": "playwright test --project=visual",
+    "test:visual:update": "playwright test --project=visual --update-snapshots",
+    "test:mobile": "playwright test --project=mobile-chrome --project=mobile-safari",
+    "typecheck": "tsc --noEmit",
+    "test:api": "playwright test --project=api",
+    "test:a11y": "playwright test a11y --project=chromium --project=webkit",
+    "test:security": "playwright test security ratelimit csp --project=api --project=chromium --project=webkit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^20.0.0",
+    "@shoplist/contract": "*",
+    "@axe-core/playwright": "^4.10.0",
+    "ajv": "^8.17.0"
+  }
+}

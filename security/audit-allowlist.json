@@ -1,0 +1,4 @@
+{
+  "$comment": "Accepted npm advisories. Every entry needs a real reason and an expiry (max 90 days out). Expired and stale (no longer reported) entries FAIL the gate, so nothing here can rot. Currently empty: the repo has zero known vulnerabilities.",
+  "entries": []
+}

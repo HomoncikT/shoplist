@@ -1,0 +1,17 @@
+{
+  "name": "@shoplist/contract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Single source of truth for the HTTP API: JSON Schemas + derived TypeScript types.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "devDependencies": {
+    "json-schema-to-ts": "^3.1.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

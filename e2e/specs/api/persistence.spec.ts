@@ -1,0 +1,57 @@
+import { test, expect } from '@playwright/test';
+import { rmSync } from 'node:fs';
+import { startServer } from '../../support/server';
+
+/** Each test boots its own server process and DB file, then stops and restarts it. */
+test.describe('persistence', () => {
+  async function seed(url: string) {
+    const { code } = await (await fetch(`${url}/api/lists`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"Durable"}' })).json();
+    for (const name of ['Milk', 'Eggs']) {
+      await fetch(`${url}/api/lists/${code}/items`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, quantity: 2 }) });
+    }
+    return code as string;
+  }
+  const names = async (url: string, code: string) => ((await (await fetch(`${url}/api/lists/${code}`)).json()) as any).items.map((i: any) => i.name);
+
+  for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
+    test(`data survives a restart (${signal === 'SIGKILL' ? 'crash, no clean shutdown' : 'clean stop'})`, async () => {
+      const first = await startServer();
+      try {
+        const code = await seed(first.url);
+        await first.stop(signal);
+
+        const second = await startServer({ dbPath: first.dbPath });
+        try {
+          expect(await names(second.url, code)).toEqual(['Milk', 'Eggs']);
+        } finally {
+          await second.stop();
+        }
+      } finally {
+        await first.stop().catch(() => {});
+        for (const suffix of ['', '-wal', '-shm']) rmSync(first.dbPath + suffix, { force: true });
+      }
+    });
+  }
+
+  test('item ids are never reused after a restart', async () => {
+    const first = await startServer();
+    try {
+      const { code } = await (await fetch(`${first.url}/api/lists`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
+      const add = async (url: string) =>
+        ((await (await fetch(`${url}/api/lists/${code}/items`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"x"}' })).json()) as any).id as number;
+      const lastId = await add(first.url);
+      await fetch(`${first.url}/api/lists/${code}/items/${lastId}`, { method: 'DELETE' });
+      await first.stop();
+
+      const second = await startServer({ dbPath: first.dbPath });
+      try {
+        expect(await add(second.url)).toBeGreaterThan(lastId);
+      } finally {
+        await second.stop();
+      }
+    } finally {
+      await first.stop().catch(() => {});
+      for (const suffix of ['', '-wal', '-shm']) rmSync(first.dbPath + suffix, { force: true });
+    }
+  });
+});

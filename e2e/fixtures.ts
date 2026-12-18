@@ -1,0 +1,31 @@
+import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { ListPage } from './pages/ListPage';
+
+/** Thin API client used to seed state quickly; the UI is what tests assert on. */
+export class Api {
+  constructor(private request: APIRequestContext) {}
+
+  async createList(name = 'Test list') {
+    const res = await this.request.post('/api/lists', { data: { name } });
+    expect(res.status()).toBe(201);
+    return (await res.json()) as { code: string; name: string };
+  }
+
+  async addItem(code: string, item: { name: string; quantity?: number; note?: string }) {
+    const res = await this.request.post(`/api/lists/${code}/items`, { data: item });
+    expect(res.status()).toBe(201);
+    return (await res.json()) as { id: number };
+  }
+
+  async deleteItem(code: string, id: number) {
+    const res = await this.request.delete(`/api/lists/${code}/items/${id}`);
+    expect(res.status()).toBe(204);
+  }
+}
+
+export const test = base.extend<{ api: Api; listPage: ListPage }>({
+  api: async ({ request }, use) => use(new Api(request)),
+  listPage: async ({ page }, use) => use(new ListPage(page)),
+});
+
+export { expect };
