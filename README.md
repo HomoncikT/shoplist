@@ -2,7 +2,13 @@
 
 Shareable shopping list. Create a list, share the 6-character code (or link), anyone with it can edit. Changes sync by polling every 3s.
 
-Stack: React + Vite (`web/`), Fastify + SQLite (`server/`).
+Stack: React + Vite (`web/`), Fastify + SQLite (`server/`), shared JSON-Schema contract (`contract/`).
+
+| Home (light) | List (light) | List (dark) |
+|---|---|---|
+| ![Home](docs/img/home-light.png) | ![List](docs/img/list-light.png) | ![List dark](docs/img/list-dark.png) |
+
+This repo doubles as a **testing showcase**: 56 unit tests + 255 Playwright tests (API contract, security, E2E, accessibility, mobile, visual) and an AI agent loop that runs and repairs the E2E suite. Start with **[docs/SHOWCASE.md](docs/SHOWCASE.md)** (walkthrough + demo script), then [TESTING.md](TESTING.md).
 
 ## Run locally
 ```bash
@@ -18,10 +24,14 @@ Env: `PORT`, `HOST`, `DB_PATH` (default `data/shoplist.db`), `ENABLE_TEST_API=1`
 
 ## Tests
 ```bash
-npm test           # API tests (vitest)
+npx playwright install chromium webkit   # once
+npm test                # vitest (fast)
 npm run typecheck
+npm run test:all        # vitest + every Playwright project
+npm run test:security   # security specs
+npm run audit:deps      # dependency audit gate
 ```
-All UI elements carry `data-testid` attributes, ready for Playwright.
+Visual baselines are macOS-only (see TESTING.md, known gaps).
 
 ## Testing
 See [TESTING.md](TESTING.md) for the layered strategy, commands, principles and the list of bugs the suite found.
