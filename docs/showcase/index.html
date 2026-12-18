@@ -157,7 +157,7 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
     <tr><td>End-to-end</td><td>Real user flows including two people sharing a list, error handling, keyboard use, edge cases.</td><td class="n">in 71 ×2</td></tr>
     <tr><td>Accessibility</td><td>axe-core WCAG 2.2 AA on every UI state, light and dark.</td><td class="n">in 71 ×2</td></tr>
     <tr><td>Contrast</td><td>Text and gradient contrast measured from the rendered colours, because axe cannot see gradients.</td><td class="n">in 71 ×2</td></tr>
-    <tr><td>Visual regression</td><td>Pixel baselines with a 100 px budget. Only a human updates them.</td><td class="n">5</td></tr>
+    <tr><td>Visual regression</td><td>Pixel baselines (macOS and Linux) with a 100 px budget. Only a human updates them.</td><td class="n">5</td></tr>
     <tr><td>Dependency audit gate</td><td>Fails on unaccepted high or critical advisories. Allow-list entries need a reason and expire in 90 days.</td><td class="n">13</td></tr>
   </tbody>
 </table></div>
@@ -197,7 +197,7 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
 
 <h2>Known gaps</h2>
 <div class="finds">
-  <div class="find gap"><p><span class="tag">Open</span>Visual baselines are macOS-only, so CI runs everything except the visual tests.</p></div>
+  <div class="find gap"><p><span class="tag">Open</span>Linux baselines depend on the runner image's fonts. If GitHub changes the image they must be regenerated with the manual workflow.</p></div>
   <div class="find gap"><p><span class="tag">Open</span>No authentication by design: the list code is the credential, about 30 bits. Rate limiting makes online guessing impractical, but it is not a substitute for login if the data became sensitive.</p></div>
   <div class="find gap"><p><span class="tag">Open</span>No load or soak testing beyond 100 parallel requests, no DAST scan, and HTTPS is expected from a reverse proxy.</p></div>
 </div>
@@ -214,7 +214,7 @@ npm run test:all      # vitest + every Playwright project
 npm run test:security # security specs
 npm run audit:deps    # dependency audit gate</pre>
 
-<footer>Numbers verified on 2026-12-18: 56 vitest and 255 Playwright passing locally (510 across two repeats), and 56 vitest plus 250 Playwright passing in CI on Linux with the 5 visual tests excluded.</footer>
+<footer>Numbers verified on 2026-12-18: 56 vitest and 255 Playwright passing locally (510 across two repeats), and the full suite passing in CI on Linux.</footer>
 
 </div>
 </body>

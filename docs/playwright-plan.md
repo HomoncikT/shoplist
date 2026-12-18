@@ -280,7 +280,7 @@ Caveats: n=1; the break types were simple; the agent hit no flaky or UNCLEAR cas
 | Bugs the new tests found (app) | note text contrast 3.99:1 (light), share-code and quantity-badge contrast 3.0:1 (light), long note overflowed the card and scrolled the page sideways |
 | Fixes | `--muted` darker, new `--accent-ink` for accent text, `overflow-wrap: anywhere` on `.note` (all in `web/src/styles.css`) |
 | Test bug found | recent-lists assertion used a substring that also matched "List 10" |
-| NOT done | Linux visual baselines (CI pipeline added 2026-12-18; visual project excluded there) |
+| DONE 2026-12-18 | CI pipeline + Linux visual baselines (generated on the CI runner image) |
 
 #### Known design debt (measured, not tested, needs a design decision)
 Primary "Add" / "Create" / "Open" button text (#fffaf2 on the caramel gradient): light 3.84 at the left edge, 2.39 at the right; dark 2.12 / 1.62. Dark-brown text (#2a1d10) would give 4.1-6.6 (light) and 7.4-9.7 (dark) but changes the look.
