@@ -10,7 +10,7 @@ Stack: React + Vite (`web/`), Fastify + SQLite (`server/`), shared JSON-Schema c
 |---|---|---|
 | ![Home](docs/img/home-light.png) | ![List](docs/img/list-light.png) | ![List dark](docs/img/list-dark.png) |
 
-This repo doubles as a **testing showcase**: 56 unit tests + 255 Playwright tests (API contract, security, E2E, accessibility, mobile, visual) and an AI agent loop that runs and repairs the E2E suite. Start with **[docs/SHOWCASE.md](docs/SHOWCASE.md)** (walkthrough + demo script), then [TESTING.md](TESTING.md).
+This repo doubles as a **testing showcase**: 56 unit tests + 255 Playwright tests (API contract, security, E2E, accessibility, mobile, visual) and an AI agent loop that runs and repairs the E2E suite. Start with the one-page case study (open `docs/showcase/index.html`), then **[docs/SHOWCASE.md](docs/SHOWCASE.md)** (walkthrough + demo script) and [TESTING.md](TESTING.md).
 
 ## Run locally
 ```bash
