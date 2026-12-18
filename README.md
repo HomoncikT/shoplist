@@ -1,5 +1,7 @@
 # ShopList
 
+[![CI](https://github.com/HomoncikT/shoplist/actions/workflows/ci.yml/badge.svg)](https://github.com/HomoncikT/shoplist/actions/workflows/ci.yml)
+
 Shareable shopping list. Create a list, share the 6-character code (or link), anyone with it can edit. Changes sync by polling every 3s.
 
 Stack: React + Vite (`web/`), Fastify + SQLite (`server/`), shared JSON-Schema contract (`contract/`).

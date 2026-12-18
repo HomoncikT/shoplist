@@ -69,4 +69,4 @@ Honest limit: no authentication by design. The code is about 30 bits; rate limit
 Full list of 14: `TESTING.md`.
 
 ## 7. Known gaps
-No CI pipeline yet; visual baselines are macOS-only; no load/soak or DAST scanning; HTTPS/HSTS expected from a reverse proxy.
+CI runs everything except the visual tests (their baselines are macOS-only, no Linux baselines yet); no load/soak or DAST scanning; HTTPS/HSTS expected from a reverse proxy.

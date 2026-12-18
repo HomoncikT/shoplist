@@ -98,7 +98,7 @@ Dev app: `npm run dev` (http://localhost:5173). Tests never touch it or `data/sh
 ## Known gaps / debt (honest list)
 
 - Visual baselines exist for macOS only (`*-darwin.png`). Linux/CI baselines are not generated.
-- No CI pipeline yet (no remote to verify one against).
+- CI (GitHub Actions, `.github/workflows/ci.yml`) runs typecheck, vitest, the audit gate and all Playwright projects EXCEPT visual (macOS-only baselines). First Linux run: 56 vitest + 250 Playwright passed. Generating Linux visual baselines is still open.
 - Deleting an item another person already deleted probably shows an "Item not found" banner (from code reading; the e2e test only asserts the end state).
 - Not covered: load/soak beyond 100 parallel requests, DAST scanning (ZAP), real-device browsers, i18n.
 - No authentication by design: the list code IS the credential (about 30 bits). Rate limiting makes online guessing impractical; it is not a substitute for auth if the data ever becomes sensitive.
