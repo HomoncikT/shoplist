@@ -4,127 +4,230 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShopList testing showcase</title>
-<meta name="claude:search" content="A one-page project showcase for ShopList, a shareable shopping-list web app with a layered automated test suite. It shows screenshots, the architecture, test counts per layer, security controls, bugs the tests found and how an AI agent repairs failing end-to-end tests. Styled as a clean technical case study with light and dark themes. Also known as a portfolio project write-up or engineering case study.">
+<meta name="claude:search" content="An interactive project showcase for ShopList, a shareable shopping-list web app with a layered automated test suite. Click through a coverage matrix of test layers, step through how a change is verified, simulate the AI test-repair agent, try a mini replica of the app that shows which real test covers each action, and replay a test run. Styled as a clean technical case study with light and dark themes. Also known as an engineering portfolio case study.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* Direction: engineering case study. Cool slate neutrals, green = passing, amber = known debt. Layout: one reading column, wide figures. */
+/* Direction: engineering case study. Cool slate neutrals; green = passing, amber = known debt; one colour per test layer.
+   Layout: one reading column, wide interactive figures. Everything is readable without JavaScript motion. */
 :root {
-  --bg: #f4f6f5; --panel: #ffffff; --ink: #14202b; --muted: #526270; --line: #d9e0dd;
-  --pass: #0b6e4f; --pass-soft: #dff2ea; --debt: #9a5b00; --debt-soft: #fbeccc; --bar: #0b6e4f; --bar-alt: #5b7c99;
+  --bg: #f4f6f5; --panel: #ffffff; --ink: #14202b; --muted: #526270; --line: #d9e0dd; --glow: 11,110,79;
+  --pass: #0b6e4f; --pass-soft: #dff2ea; --debt: #9a5b00; --debt-soft: #fbeccc; --bad: #b3342b; --bad-soft: #fbe3e0;
+  --bar: #0b6e4f; --bar-alt: #5b7c99;
+  --l-unit: #0b6e4f; --l-api: #0a7c86; --l-chromium: #2f6fb3; --l-webkit: #6a4fb3; --l-mobile: #b8741a; --l-visual: #b3407a;
   --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1519; --panel: #162026; --ink: #e8eef0; --muted: #98a9b3; --line: #26343c;
-    --pass: #4fd1a1; --pass-soft: #12342a; --debt: #f0b45a; --debt-soft: #3a2a0e; --bar: #4fd1a1; --bar-alt: #7ea2c2;
+    --bg: #0e1519; --panel: #162026; --ink: #e8eef0; --muted: #98a9b3; --line: #26343c; --glow: 79,209,161;
+    --pass: #4fd1a1; --pass-soft: #12342a; --debt: #f0b45a; --debt-soft: #3a2a0e; --bad: #ff8f86; --bad-soft: #3d1a17;
+    --bar: #4fd1a1; --bar-alt: #7ea2c2;
+    --l-unit: #4fd1a1; --l-api: #4ec3cf; --l-chromium: #7ea9e0; --l-webkit: #b09af0; --l-mobile: #f0b45a; --l-visual: #f08ab8;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e1519; --panel: #162026; --ink: #e8eef0; --muted: #98a9b3; --line: #26343c;
-  --pass: #4fd1a1; --pass-soft: #12342a; --debt: #f0b45a; --debt-soft: #3a2a0e; --bar: #4fd1a1; --bar-alt: #7ea2c2;
+  --bg: #0e1519; --panel: #162026; --ink: #e8eef0; --muted: #98a9b3; --line: #26343c; --glow: 79,209,161;
+  --pass: #4fd1a1; --pass-soft: #12342a; --debt: #f0b45a; --debt-soft: #3a2a0e; --bad: #ff8f86; --bad-soft: #3d1a17;
+  --bar: #4fd1a1; --bar-alt: #7ea2c2;
+  --l-unit: #4fd1a1; --l-api: #4ec3cf; --l-chromium: #7ea9e0; --l-webkit: #b09af0; --l-mobile: #f0b45a; --l-visual: #f08ab8;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); }
-.wrap { max-width: 980px; margin: 0 auto; padding: 40px 20px 80px; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body);
+  background-image: radial-gradient(900px 420px at 85% -80px, rgba(var(--glow), .10), transparent 70%), radial-gradient(700px 380px at -5% 120px, rgba(var(--glow), .06), transparent 70%); background-repeat: no-repeat; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
 h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.1; margin: 0; letter-spacing: -.02em; }
-h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 800; }
-h2 { font-size: 1.7rem; font-weight: 800; margin: 56px 0 6px; }
-h3 { font-size: 1.1rem; font-weight: 700; margin: 0 0 6px; letter-spacing: -.01em; }
+h1 { font-size: clamp(2.3rem, 6.4vw, 3.9rem); font-weight: 800; }
+h2 { font-size: 1.75rem; font-weight: 800; margin: 64px 0 6px; }
+h3 { font-size: 1.05rem; font-weight: 700; margin: 0 0 6px; letter-spacing: -.01em; }
 p { margin: 0 0 12px; max-width: 68ch; }
 .lede { font-size: 1.15rem; color: var(--muted); max-width: 60ch; margin-top: 14px; }
-.sub { color: var(--muted); margin-bottom: 20px; }
+.sub { color: var(--muted); margin-bottom: 18px; }
 code, .mono { font-family: var(--mono); font-size: .9em; }
 code { background: var(--pass-soft); color: var(--pass); padding: 1px 6px; border-radius: 5px; }
 a { color: var(--pass); }
-a:focus-visible { outline: 3px solid var(--pass); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--pass); outline-offset: 2px; border-radius: 6px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* sticky nav */
+.nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 6px; padding: 10px 14px; margin: 0 -20px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); overflow-x: auto; }
+.nav a { font: 600 .8rem var(--mono); text-decoration: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; white-space: nowrap; transition: background .2s, color .2s; }
+.nav a:hover { background: var(--pass-soft); color: var(--pass); }
+.nav a.on { background: var(--pass); color: var(--bg); }
+.nav .sp { flex: 1; }
+.theme { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 12px; font: 600 .78rem var(--mono); white-space: nowrap; }
+.theme:hover { border-color: var(--pass); color: var(--pass); }
+
 .top { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .chip { font: 600 .85rem var(--mono); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); text-decoration: none; color: var(--ink); }
 .chip.ok { background: var(--pass-soft); color: var(--pass); border-color: transparent; }
+.hero { padding-top: 40px; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 34px; }
-.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+/* dots */
+.dots-box { margin-top: 30px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: 0 14px 40px -24px rgba(var(--glow), .5); }
+.dots-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.dots-head b { font: 800 1.15rem var(--display); }
+.dots-head span { color: var(--muted); font-size: .88rem; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; min-height: 90px; }
+.dot { width: 11px; height: 11px; border-radius: 3px; background: var(--c); opacity: .13; transform: scale(.6); transition: opacity .25s, transform .25s, filter .2s; }
+.dot.on { opacity: 1; transform: none; }
+.dots[data-focus] .dot:not(.on-f) { opacity: .12 !important; }
+.dots[data-focus] .dot.on-f { filter: saturate(1.3); transform: scale(1.12); }
+.dot:hover { transform: scale(1.5) !important; position: relative; z-index: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.leg { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 5px 12px; font-size: .82rem; transition: border-color .2s, background .2s; }
+.leg i { width: 11px; height: 11px; border-radius: 3px; background: var(--c); display: inline-block; }
+.leg b { font-family: var(--mono); font-weight: 600; }
+.leg:hover, .leg[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--panel)); }
+.u { --c: var(--l-unit); } .a { --c: var(--l-api); } .c { --c: var(--l-chromium); } .w { --c: var(--l-webkit); } .m { --c: var(--l-mobile); } .v { --c: var(--l-visual); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 18px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: transform .25s, border-color .25s; }
+.stat:hover { transform: translateY(-3px); border-color: var(--pass); }
 .stat b { display: block; font: 800 2.6rem/1 var(--display); font-variant-numeric: tabular-nums; color: var(--pass); }
 .stat span { display: block; margin-top: 8px; font-size: .9rem; color: var(--muted); }
 
+/* screenshots */
 .shots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 18px; align-items: start; }
-.shots figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.shots figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; transition: transform .3s, box-shadow .3s; }
+.shots figure:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -22px rgba(var(--glow), .6); }
 .shots img { display: block; width: 100%; height: auto; }
 .shots figcaption { padding: 10px 14px; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); }
 .s6 { grid-column: span 6; } .s8 { grid-column: span 8; } .s4 { grid-column: span 4; }
 
-.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 14px; }
-.node { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-.node small { display: block; color: var(--muted); font-size: .85rem; margin-top: 4px; }
-.node .mono { color: var(--pass); }
-.contract { margin-top: 12px; padding: 14px; border-radius: 12px; border: 1px dashed var(--pass); background: var(--pass-soft); }
+/* panels */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 16px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.tag { display: inline-block; font: 600 .72rem var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; background: var(--debt-soft); color: var(--debt); margin-right: 6px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: .9rem; transition: border-color .2s, transform .15s, background .2s; }
+.btn:hover { border-color: var(--pass); } .btn:active { transform: scale(.97); }
+.btn.go { background: var(--pass); color: var(--bg); border-color: var(--pass); }
+.btn[aria-pressed="true"] { background: var(--pass-soft); border-color: var(--pass); color: var(--pass); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+/* try it */
+.mini h3 { display: flex; align-items: center; gap: 8px; }
+.mini .note { font-size: .82rem; color: var(--muted); }
+.mini form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.mini input[type=text], .mini input[type=number], .mini select { font: inherit; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-width: 0; }
+.mini input:focus-visible, .mini select:focus-visible { outline: 3px solid var(--pass); outline-offset: 1px; }
+#m-name { flex: 1 1 100%; } #m-qty { width: 6rem; } #m-unit { width: 5.5rem; }
+.mini ul { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.mini li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); animation: pop .3s cubic-bezier(.2,.8,.2,1); }
+.mini li.done .nm { text-decoration: line-through; color: var(--muted); }
+.mini li .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.mini li img { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; border: 1px solid var(--line); }
+.mini .qty { font: 600 .82rem var(--mono); background: var(--pass-soft); color: var(--pass); padding: 2px 9px; border-radius: 999px; }
+.mini li button.x { border: 0; background: transparent; color: var(--muted); padding: 4px 8px; border-radius: 8px; }
+.mini li button.x:hover { color: var(--bad); background: var(--bad-soft); }
+.tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--pass); background: transparent; display: grid; place-items: center; padding: 0; }
+.done .tick { background: var(--pass); }
+.done .tick::after { content: ""; width: 5px; height: 10px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.bar-m { height: 8px; border-radius: 99px; background: var(--pass-soft); overflow: hidden; margin-top: 12px; }
+.bar-m i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--pass), var(--l-api)); transition: width .4s; }
+.err { color: var(--bad); background: var(--bad-soft); border-radius: 10px; padding: 8px 12px; font-size: .88rem; margin: 6px 0 0; }
+.feed { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+.feed li { border-left: 4px solid var(--c, var(--pass)); background: var(--bg); border-radius: 0 10px 10px 0; padding: 8px 12px; font-size: .86rem; animation: slide .35s cubic-bezier(.2,.8,.2,1); }
+.feed li b { display: block; font-weight: 600; }
+.feed li span { color: var(--muted); font-family: var(--mono); font-size: .76rem; }
+.feed .empty { border-left-color: var(--line); color: var(--muted); }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes slide { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+
+/* matrix + diagrams */
+.fig { margin: 16px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.fig svg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--body); }
+.fig figcaption { margin-top: 10px; font-size: .88rem; color: var(--muted); max-width: 80ch; }
+.dg-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.dg-head { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; transition: fill .25s, stroke .25s, stroke-width .25s; }
+.dg-head.hot { fill: color-mix(in srgb, var(--c) 18%, var(--panel)); stroke: var(--c); stroke-width: 2.5; }
+.mrow { cursor: pointer; outline: none; }
+.mrow .bar { fill: var(--c); fill-opacity: .16; stroke: var(--c); stroke-width: 1.5; transition: fill-opacity .25s, stroke-width .25s; }
+.mrow:hover .bar, .mrow:focus-visible .bar { fill-opacity: .3; }
+.mrow.sel .bar { fill-opacity: .42; stroke-width: 3; }
+.mrow.dimmed { opacity: .38; }
+.mrow { transition: opacity .25s; }
+.mrow:focus-visible .lab { text-decoration: underline; }
+.dg-contract { fill: none; stroke: var(--pass); stroke-width: 1.5; stroke-dasharray: 6 5; animation: dash 18s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -110; } }
+.dg-t { fill: currentColor; font-size: 13px; } .dg-b { fill: currentColor; font-size: 13px; font-weight: 600; } .dg-s { fill: var(--muted); font-size: 11.5px; }
+.dg-n { fill: var(--pass); font: 600 13px var(--mono); }
+.dg-h { fill: currentColor; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.detail { margin-top: 12px; border: 1px solid var(--c, var(--line)); border-left-width: 6px; border-radius: 12px; padding: 14px 16px; background: color-mix(in srgb, var(--c, var(--pass)) 7%, var(--panel)); }
+.detail h3 { margin-bottom: 4px; }
+.detail ul { margin: 8px 0 0; padding-left: 18px; font-size: .92rem; } .detail li { margin: 2px 0; }
+.cmd { display: inline-flex; align-items: center; gap: 8px; font: 500 .85rem var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px 4px 10px; margin-top: 8px; }
+.cmd button { border: 0; background: var(--pass-soft); color: var(--pass); border-radius: 6px; padding: 2px 8px; font: 600 .75rem var(--mono); }
+
+/* stepper */
+.steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px; counter-reset: s; position: relative; }
+.step { text-align: left; padding: 12px 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); position: relative; transition: border-color .25s, transform .25s, background .25s, box-shadow .25s; }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--line); color: var(--ink); font: 700 .75rem var(--mono); margin-bottom: 8px; transition: background .25s, color .25s; }
+.step b { display: block; font-size: .82rem; line-height: 1.25; }
+.step.past { border-color: color-mix(in srgb, var(--pass) 45%, var(--line)); }
+.step.past::before { background: var(--pass); color: var(--bg); }
+.step.now { border-color: var(--pass); transform: translateY(-4px); box-shadow: 0 14px 26px -16px rgba(var(--glow), .8); background: var(--pass-soft); }
+.step.now::before { background: var(--pass); color: var(--bg); animation: pulse 1.4s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--glow), .5); } 100% { box-shadow: 0 0 0 10px rgba(var(--glow), 0); } }
+.track { height: 4px; border-radius: 99px; background: var(--line); margin-top: 12px; overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; background: var(--pass); transition: width .6s cubic-bezier(.3,.8,.3,1); }
+
+/* agent loop */
+.node { fill: var(--panel); stroke: var(--line); stroke-width: 2; transition: stroke .3s, fill .3s, stroke-width .3s, opacity .3s; }
+.edge { stroke: var(--line); stroke-width: 2.4; fill: none; transition: stroke .3s; }
+.agent.run .node, .agent.run .edge { opacity: .35; }
+.agent .node.on { opacity: 1; stroke: var(--c, var(--pass)); stroke-width: 3.5; fill: color-mix(in srgb, var(--c, var(--pass)) 14%, var(--panel)); }
+.agent .edge.on { opacity: 1; stroke: var(--c, var(--pass)); stroke-width: 3.5; stroke-dasharray: 8 6; animation: flow .6s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -14; } }
+.log { margin-top: 12px; min-height: 3.2em; font-size: .95rem; }
+.log b { color: var(--c, var(--pass)); }
+
+/* tables, bars, cards */
 .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); margin-top: 14px; }
 table { width: 100%; border-collapse: collapse; font-size: .93rem; min-width: 640px; }
 th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font: 600 .75rem var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background .2s; } tbody tr:hover { background: color-mix(in srgb, var(--pass) 6%, var(--panel)); }
 td.n { font: 600 .95rem var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
 .bars { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
 .bar { display: grid; grid-template-columns: 8.5rem 1fr 3rem; align-items: center; gap: 12px; font-size: .9rem; }
-.bar .track { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; }
-.bar .fill { height: 100%; border-radius: 99px; background: var(--bar); }
-.bar .fill.alt { background: var(--bar-alt); }
+.bar .tr { height: 12px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar .fill { height: 100%; width: 0; border-radius: 99px; background: var(--c); transition: width 1s cubic-bezier(.3,.8,.3,1); }
 .bar b { font: 600 .9rem var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
-
-.steps { counter-reset: s; display: grid; gap: 12px; margin-top: 14px; padding: 0; list-style: none; }
-.steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 14px 56px; position: relative; }
-.steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--pass); color: var(--bg); display: grid; place-items: center; font: 700 .85rem var(--mono); }
-
 .finds { display: grid; gap: 12px; margin-top: 14px; }
-.find { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pass); border-radius: 12px; padding: 14px 16px; }
-.find p { margin: 0; }
-.find .by { color: var(--muted); font-size: .85rem; margin-top: 4px; }
-.gap { border-left-color: var(--debt); }
-.tag { display: inline-block; font: 600 .72rem var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 6px; background: var(--debt-soft); color: var(--debt); margin-right: 6px; }
+.find { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--pass); border-radius: 12px; padding: 14px 16px; transition: transform .2s, box-shadow .2s; }
+.find:hover { transform: translateX(4px); box-shadow: -8px 10px 24px -18px rgba(var(--glow), .8); }
+.find p { margin: 0; } .find .by { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+.find.gap { border-left-color: var(--debt); }
 
-pre { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; font: 500 .88rem/1.7 var(--mono); margin: 14px 0 0; }
+/* terminal */
+.term { background: #0b1216; color: #d6e4e8; border: 1px solid #26343c; border-radius: 14px; padding: 16px; margin-top: 14px; font: 500 .84rem/1.7 var(--mono); min-height: 270px; overflow-x: auto; white-space: pre; }
+.term .ok { color: #4fd1a1; } .term .dim { color: #7f95a0; } .term .cur { display: inline-block; width: 8px; height: 1em; background: #d6e4e8; vertical-align: text-bottom; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+pre.code { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; font: 500 .88rem/1.7 var(--mono); margin: 14px 0 0; }
 footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 18px; }
 
-
-figure.diagram { margin: 18px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-figure.diagram svg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--body); }
-figure.diagram figcaption { margin-top: 10px; font-size: .88rem; color: var(--muted); max-width: 80ch; }
-.dg-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
-.dg-head { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
-.dg-bar { fill: var(--bar); fill-opacity: .16; stroke: var(--bar); stroke-width: 1.5; }
-.dg-bar.alt { fill: var(--bar-alt); fill-opacity: .18; stroke: var(--bar-alt); }
-.dg-bar.debt { fill: var(--debt); fill-opacity: .16; stroke: var(--debt); }
-.dg-step { fill: var(--panel); stroke: var(--bar); stroke-width: 2; }
-.dg-ok { fill: var(--pass-soft); stroke: var(--pass); stroke-width: 1.5; }
-.dg-warn { fill: var(--debt-soft); stroke: var(--debt); stroke-width: 1.5; }
-.dg-contract { fill: none; stroke: var(--pass); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.dg-line { stroke: currentColor; stroke-width: 1.6; fill: none; }
-.dg-t { fill: currentColor; font-size: 13px; }
-.dg-b { fill: currentColor; font-size: 13px; font-weight: 600; }
-.dg-s { fill: var(--muted); font-size: 11.5px; }
-.dg-n { fill: var(--pass); font: 600 13px var(--mono); }
-.dg-h { fill: currentColor; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-
-@media (max-width: 720px) {
-  .s6, .s8, .s4 { grid-column: span 12; }
-  .bar { grid-template-columns: 6.5rem 1fr 2.6rem; }
-  .wrap { padding-top: 28px; }
-}
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 860px) { .steps { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .s6, .s8, .s4 { grid-column: span 12; } .bar { grid-template-columns: 6.5rem 1fr 2.6rem; } .dot { width: 9px; height: 9px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<header>
+<nav class="nav" aria-label="Sections">
+  <a href="#top">Overview</a><a href="#app">App</a><a href="#layers">Layers</a><a href="#change">A change</a><a href="#agent-loop">Agent</a><a href="#bugs">Bugs</a><a href="#run">Run it</a>
+  <span class="sp"></span>
+  <button class="theme" id="theme" type="button" aria-label="Switch colour theme">Theme: auto</button>
+</nav>
+
+<header class="hero" id="top">
   <h1>ShopList, tested in layers</h1>
   <p class="lede">A shareable shopping list: make a list, share a 6-character code, and everyone with it edits the same list. Built to show how I test a small app properly, from API contract to security to an AI agent that repairs failing browser tests.</p>
   <div class="top">
@@ -132,83 +235,80 @@ figure.diagram figcaption { margin-top: 10px; font-size: .88rem; color: var(--mu
     <span class="chip ok">CI green on Linux</span>
     <span class="chip">React · Fastify · SQLite · Playwright</span>
   </div>
+
+  <div class="dots-box">
+    <div class="dots-head"><b>Every square is one test</b><span id="dots-status">449 tests across 6 layers. Hover a square, or pick a layer.</span></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="legend" id="legend" role="group" aria-label="Filter tests by layer"></div>
+  </div>
+
   <div class="stats" aria-label="Key numbers">
-    <div class="stat"><b>96</b><span>unit and security tests (vitest)</span></div>
-    <div class="stat"><b>353</b><span>Playwright tests, two browsers plus mobile</span></div>
-    <div class="stat"><b>0</b><span>known vulnerabilities (<code>npm audit</code>)</span></div>
-    <div class="stat"><b>15</b><span>real bugs the suite found in this repo</span></div>
+    <div class="stat"><b data-count="96">96</b><span>unit and security tests (vitest)</span></div>
+    <div class="stat"><b data-count="353">353</b><span>Playwright tests, two browsers plus mobile</span></div>
+    <div class="stat"><b data-count="0">0</b><span>known vulnerabilities (<code>npm audit</code>)</span></div>
+    <div class="stat"><b data-count="15">15</b><span>real bugs the suite found in this repo</span></div>
   </div>
 </header>
 
-<h2>The app</h2>
+<h2 id="app">The app</h2>
 <p class="sub">Changes sync between people by polling every 3 seconds. Items take metric units (pcs, g, kg, ml, l) with decimals like 1.5 kg, and an optional photo for "this exact product". Light and dark mode follow the OS.</p>
 <div class="shots">
   <figure class="s6"><img src="home-light.png" alt="ShopList home page in light mode: create a new list or join with a code" loading="lazy"><figcaption>Home: start a list or join with a code</figcaption></figure>
   <figure class="s6"><img src="list-light.png" alt="A list called Weekend BBQ with a share code, progress bar, add form with unit and photo, and items with kg, g, ml and l units and product photos" loading="lazy"><figcaption>List: units (250 g, 750 ml, 2 l), product photos, share code, progress</figcaption></figure>
   <figure class="s8"><img src="list-dark.png" alt="The same list in dark mode" loading="lazy"><figcaption>Dark mode, from the OS setting</figcaption></figure>
-  <figure class="s8"><img src="list-viewer.png" alt="A product photo of olive oil open in a viewer with Replace, Remove and Close buttons" loading="lazy"><figcaption>Photo viewer: tap a thumbnail to see "this exact one", replace or remove it</figcaption></figure>
   <figure class="s4"><img src="list-mobile.png" alt="The list on a phone-sized screen" loading="lazy"><figcaption>Phone (iPhone 14 / Pixel 7 tested)</figcaption></figure>
+  <figure class="s8"><img src="list-viewer.png" alt="A product photo of olive oil open in a viewer with Replace, Remove and Close buttons" loading="lazy"><figcaption>Photo viewer: tap a thumbnail to see "this exact one", replace or remove it</figcaption></figure>
 </div>
 
-<h2>How it fits together</h2>
-<p class="sub">One definition of the API is shared by every part, so a change that breaks agreement fails to compile.</p>
-<div class="flow">
-  <div class="node"><span class="mono">web/</span><small>React 19 + Vite. Uncontrolled add form, 3 s polling.</small></div>
-  <div class="node"><span class="mono">server/</span><small>Fastify 5, strict validation, helmet CSP, rate limits.</small></div>
-  <div class="node"><span class="mono">SQLite</span><small>better-sqlite3, WAL. Survives a hard kill.</small></div>
-  <div class="node"><span class="mono">e2e/</span><small>Playwright projects: api, chromium, webkit, mobile, visual.</small></div>
+<h2>Try it, and see which test guards it</h2>
+<p class="sub">A small in-page replica of the add form (the real app runs on a server). Every action below lights up the real test that covers it.</p>
+<div class="two">
+  <section class="panel mini" aria-labelledby="mini-h">
+    <h3 id="mini-h">Weekend BBQ <span class="note">demo replica</span></h3>
+    <form id="m-form" novalidate>
+      <input id="m-name" type="text" placeholder="Add item…" aria-label="Item name" maxlength="100" autocomplete="off">
+      <input id="m-qty" type="text" inputmode="decimal" value="1" aria-label="Quantity">
+      <select id="m-unit" aria-label="Unit"><option>pcs</option><option>g</option><option>kg</option><option>ml</option><option>l</option></select>
+      <label class="btn" for="m-photo" id="m-photo-l">Photo</label>
+      <input id="m-photo" type="file" accept="image/*" aria-label="Attach a photo (stays on your device)" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+      <button class="btn go" type="submit" id="m-add">Add</button>
+    </form>
+    <div class="row"><button class="btn" type="button" id="m-sample">Use a sample photo</button><span class="note" id="m-photo-name"></span></div>
+    <p class="err" id="m-err" role="alert" hidden></p>
+    <ul id="m-list" aria-label="Items"></ul>
+    <div class="bar-m" aria-hidden="true"><i id="m-bar"></i></div>
+    <p class="note" id="m-progress" style="margin-top:6px"></p>
+  </section>
+  <section class="panel" aria-labelledby="feed-h">
+    <h3 id="feed-h">Tests that just ran</h3>
+    <p class="note" style="color:var(--muted);font-size:.85rem">Try <code>1.5</code> with <b>pcs</b>, then with <b>kg</b>. Try <code>1000</code> pcs. Attach a text file as a photo.</p>
+    <ul class="feed" id="feed" aria-live="polite"></ul>
+  </section>
 </div>
-<div class="contract"><b class="mono">contract/</b> JSON Schemas for every request and response. The server validates with them, the web app derives its types from them, and the tests check real responses against them with Ajv.</div>
 
-<h2>What each test layer touches</h2>
-<p class="sub">Read left to right: how much of the real stack a layer exercises.</p>
-<figure class="diagram">
-<svg viewBox="0 0 1000 540" role="img" aria-label="Each test layer covers a different slice of the app: unit tests cover server logic and database, API specs cover the HTTP boundary and below, browser specs cover everything from the UI down.">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<rect class="dg-head" x="250" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="320" y="30" text-anchor="middle">Browser UI</text><text class="dg-s" x="320" y="48" text-anchor="middle">React</text>
-<rect class="dg-head" x="400" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="470" y="30" text-anchor="middle">HTTP boundary</text><text class="dg-s" x="470" y="48" text-anchor="middle">/api/*</text>
-<rect class="dg-head" x="550" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="620" y="30" text-anchor="middle">Server logic</text><text class="dg-s" x="620" y="48" text-anchor="middle">Fastify</text>
-<rect class="dg-head" x="700" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="770" y="30" text-anchor="middle">SQLite file</text><text class="dg-s" x="770" y="48" text-anchor="middle">photos + items</text>
-<text class="dg-h" x="0" y="38">Test layer</text><text class="dg-h" x="990" y="38" text-anchor="end">Tests</text>
-<text class="dg-b" x="0" y="107">Unit + security (vitest)</text>
-<rect class="dg-bar" x="550" y="80" width="290" height="40" rx="10"/><text class="dg-t" x="695" y="105" text-anchor="middle">app.inject(), in-memory DB</text>
-<text class="dg-n" x="990" y="105" text-anchor="end">96</text>
-<text class="dg-b" x="0" y="161">API specs (real HTTP)</text>
-<rect class="dg-bar" x="400" y="134" width="440" height="40" rx="10"/><text class="dg-t" x="620" y="159" text-anchor="middle">real server, real requests, schema-checked</text>
-<text class="dg-n" x="990" y="159" text-anchor="end">136</text>
-<text class="dg-b" x="0" y="215">Crash + persistence</text>
-<rect class="dg-bar alt" x="400" y="188" width="440" height="40" rx="10"/><text class="dg-t" x="620" y="213" text-anchor="middle">kill -9, restart, read the file</text>
-<text class="dg-n" x="990" y="213" text-anchor="end">4</text>
-<text class="dg-b" x="0" y="269">Browser flows, a11y, mobile</text>
-<rect class="dg-bar alt" x="250" y="242" width="590" height="40" rx="10"/><text class="dg-t" x="545" y="267" text-anchor="middle">Chromium, WebKit, Pixel 7, iPhone 14</text>
-<text class="dg-n" x="990" y="267" text-anchor="end">99+99+12</text>
-<text class="dg-b" x="0" y="323">Browser security (CSP)</text>
-<rect class="dg-bar alt" x="250" y="296" width="290" height="40" rx="10"/><text class="dg-t" x="395" y="321" text-anchor="middle">zero violations, injected script blocked</text>
-<text class="dg-n" x="990" y="321" text-anchor="end">5+5</text>
-<text class="dg-b" x="0" y="377">Visual regression</text>
-<rect class="dg-bar alt" x="250" y="350" width="140" height="40" rx="10"/><text class="dg-t" x="320" y="375" text-anchor="middle">pixels</text>
-<text class="dg-n" x="990" y="375" text-anchor="end">7</text>
-<text class="dg-b" x="0" y="431">Dependency audit gate</text>
-<rect class="dg-bar debt" x="250" y="404" width="440" height="40" rx="10"/><text class="dg-t" x="470" y="429" text-anchor="middle">npm audit, expiring allow-list</text>
-<text class="dg-n" x="990" y="429" text-anchor="end">13</text>
-<rect class="dg-contract" x="250" y="470" width="590" height="52" rx="10"/><text class="dg-b" x="545" y="492" text-anchor="middle">contract/ : one set of JSON Schemas</text><text class="dg-s" x="545" y="510" text-anchor="middle">server validates with it, web derives its types from it, tests check responses against it</text>
-</svg><figcaption>Wider bars exercise more of the real stack, slower and less precisely; narrow bars are fast and pinpoint a fault. The dashed box is why a server change that breaks the web app fails to compile.</figcaption></figure>
+<h2 id="layers">What each test layer touches</h2>
+<p class="sub">Click a layer. It lights up the parts of the app it exercises and shows the real tests inside it.</p>
+<figure class="fig">
+  <svg id="matrix" viewBox="0 0 1000 540" role="group" aria-label="Coverage matrix of test layers against app components"></svg>
+  <figcaption>Wider bars exercise more of the real stack, slower and less precisely; narrow bars are fast and pinpoint a fault. The dashed box is why a server change that breaks the web app fails to compile.</figcaption>
+</figure>
+<div class="detail" id="detail" aria-live="polite"></div>
 
 <h2>Test layers</h2>
 <p class="sub">Playwright total: 353 (136 api, 99 chromium, 99 webkit, 12 mobile, 7 visual). Plus 96 vitest.</p>
 <div class="bars" role="img" aria-label="Playwright tests by project: api 136, chromium 99, webkit 99, mobile 12, visual 7">
-  <div class="bar"><span>api (no browser)</span><div class="track"><div class="fill" style="width:100%"></div></div><b>136</b></div>
-  <div class="bar"><span>chromium</span><div class="track"><div class="fill alt" style="width:72.8%"></div></div><b>99</b></div>
-  <div class="bar"><span>webkit</span><div class="track"><div class="fill alt" style="width:72.8%"></div></div><b>99</b></div>
-  <div class="bar"><span>mobile</span><div class="track"><div class="fill alt" style="width:8.8%"></div></div><b>12</b></div>
-  <div class="bar"><span>visual</span><div class="track"><div class="fill alt" style="width:5.1%"></div></div><b>7</b></div>
+  <div class="bar a"><span>api (no browser)</span><div class="tr"><div class="fill" data-w="100"></div></div><b>136</b></div>
+  <div class="bar c"><span>chromium</span><div class="tr"><div class="fill" data-w="72.8"></div></div><b>99</b></div>
+  <div class="bar w"><span>webkit</span><div class="tr"><div class="fill" data-w="72.8"></div></div><b>99</b></div>
+  <div class="bar m"><span>mobile</span><div class="tr"><div class="fill" data-w="8.8"></div></div><b>12</b></div>
+  <div class="bar v"><span>visual</span><div class="tr"><div class="fill" data-w="5.1"></div></div><b>7</b></div>
 </div>
 <div class="table-scroll"><table>
   <thead><tr><th>Layer</th><th>What it proves</th><th>Tests</th></tr></thead>
   <tbody>
     <tr><td>API contract, real HTTP</td><td>Every endpoint and status code matches the schemas. Hostile input never causes a 5xx or leaks internals.</td><td class="n">52</td></tr>
     <tr><td>Units and photos</td><td>Decimal rules per unit. Photo upload accepts only real JPEG, PNG and WebP (checked by content), at most 1 MiB and 50 per list, and one list can never read another list's photo.</td><td class="n">40 + 34 + 21 ×2</td></tr>
-    <tr><td>Concurrency and persistence</td><td>100 parallel adds lose nothing. Data survives a clean stop and a <code>SIGKILL</code>. Ids are never reused.</td><td class="n">10</td></tr>
+    <tr><td>Concurrency and persistence</td><td>100 parallel adds lose nothing. Data and photos survive a clean stop and a <code>SIGKILL</code>. Ids are never reused.</td><td class="n">11</td></tr>
     <tr><td>Security</td><td>Headers, strict CSP in a real browser, rate limits, path traversal, injection, cross-list isolation, size caps.</td><td class="n">23 + 36 + 10</td></tr>
     <tr><td>End-to-end</td><td>Real user flows including two people sharing a list, error handling, keyboard use, edge cases.</td><td class="n">in 99 ×2</td></tr>
     <tr><td>Accessibility</td><td>axe-core WCAG 2.2 AA on every UI state, light and dark.</td><td class="n">in 99 ×2</td></tr>
@@ -224,69 +324,56 @@ figure.diagram figcaption { margin-top: 10px; font-size: .88rem; color: var(--mu
   <tbody>
     <tr><td>Strict CSP, no inline script, no framing, nosniff</td><td>Header checks on every response type, plus a browser test that an injected script and an <code>onerror</code> handler are blocked and the app runs with zero violations.</td></tr>
     <tr><td>Global rate limit and a failed-lookup limit</td><td>On private servers. After too many wrong codes even a <em>valid</em> code is refused, so a correct guess cannot leak.</td></tr>
-    <tr><td>8 KiB body limit, 500 items per list</td><td>Real 413 and 422 responses, and deleting frees space again.</td></tr>
-    <tr><td>Cross-list isolation</td><td>An item id from list A is useless with list B's code. There is no endpoint to list or search lists.</td></tr>
+    <tr><td>8 KiB body limit, 500 items, 1 MiB photos, 50 photos per list</td><td>Real 413 and 422 responses, and deleting frees space again.</td></tr>
+    <tr><td>Cross-list isolation, including photos</td><td>An item id from list A is useless with list B's code. There is no endpoint to list or search lists.</td></tr>
     <tr><td>Path traversal and injection</td><td>Eleven traversal paths never return repo files. SQL-shaped input is stored verbatim and the data stays intact.</td></tr>
   </tbody>
 </table></div>
-<p style="margin-top:14px"><b>Proof the tests can fail:</b> I broke the server five ways (no helmet, a limiter that never trips, no miss-blocking, no item cap, no <code>no-store</code>). Each one turned specific tests red. The file was restored and checked by hash.</p>
+<p style="margin-top:14px"><b>Proof the tests can fail:</b> I deliberately broke the server twelve different ways (no helmet, a limiter that never trips, no content check on uploads, a photo route not scoped to its list, and more). Each one turned specific tests red. The file was restored and checked by hash.</p>
 
-<h2>How a change is verified</h2>
-<p class="sub">The same path for every feature.</p>
-<figure class="diagram">
-<svg viewBox="0 0 1000 330" role="img" aria-label="Life of a change in seven steps: contract, tests first, implementation, browser specs, mutation proof, CI on Linux, reviewed visual baselines.">
-<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<rect class="dg-step" x="10" y="20" width="215" height="110" rx="14"/><circle cx="38" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="38" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">1</text><text class="dg-b" x="62" y="55">Change the contract</text><text class="dg-s" x="28" y="92">types break where code drifts</text>
-<rect class="dg-step" x="265" y="20" width="215" height="110" rx="14"/><circle cx="293" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="293" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">2</text><text class="dg-b" x="317" y="55">Write tests first</text><text class="dg-s" x="283" y="92">vitest + real-HTTP specs</text>
-<rect class="dg-step" x="520" y="20" width="215" height="110" rx="14"/><circle cx="548" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="548" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">3</text><text class="dg-b" x="572" y="55">Implement</text><text class="dg-s" x="538" y="92">server, then UI</text>
-<rect class="dg-step" x="775" y="20" width="215" height="110" rx="14"/><circle cx="803" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="803" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">4</text><text class="dg-b" x="827" y="55">Browser specs</text><text class="dg-s" x="793" y="92">flows, a11y, mobile, visual</text>
-<rect class="dg-step" x="10" y="190" width="215" height="110" rx="14"/><circle cx="38" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="38" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">5</text><text class="dg-b" x="62" y="225">Prove tests can fail</text><text class="dg-s" x="28" y="262">break the app on purpose</text>
-<rect class="dg-step" x="265" y="190" width="215" height="110" rx="14"/><circle cx="293" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="293" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">6</text><text class="dg-b" x="317" y="225">Push: CI on Linux</text><text class="dg-s" x="283" y="262">typecheck, vitest, audit, Playwright</text>
-<rect class="dg-step" x="520" y="190" width="215" height="110" rx="14"/><circle cx="548" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="548" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">7</text><text class="dg-b" x="572" y="225">Baselines workflow</text><text class="dg-s" x="538" y="262">a human reviews new screenshots</text>
-<line class="dg-line" x1="225" y1="75" x2="263" y2="75" marker-end="url(#ar2)"/>
-<line class="dg-line" x1="480" y1="75" x2="518" y2="75" marker-end="url(#ar2)"/>
-<line class="dg-line" x1="735" y1="75" x2="773" y2="75" marker-end="url(#ar2)"/>
-<line class="dg-line" x1="225" y1="245" x2="263" y2="245" marker-end="url(#ar2)"/>
-<line class="dg-line" x1="480" y1="245" x2="518" y2="245" marker-end="url(#ar2)"/>
-<path class="dg-line" d="M882 130 L882 160 L117 160 L117 190" marker-end="url(#ar2)"/><text class="dg-s" x="500" y="152" text-anchor="middle">then</text>
-<rect class="dg-ok" x="775" y="190" width="215" height="110" rx="14"/><text class="dg-b" x="882" y="236" text-anchor="middle">Green on Linux</text><text class="dg-s" x="882" y="262" text-anchor="middle">badge on the repo</text>
-<line class="dg-line" x1="735" y1="245" x2="773" y2="245" marker-end="url(#ar2)"/>
-</svg><figcaption>Every feature in this repo, units and photos included, went through these steps. Steps 2 and 5 are what stop the tests from being decoration.</figcaption></figure>
+<h2 id="change">How a change is verified</h2>
+<p class="sub">The same path for every feature, units and photos included. Press play, or click a step.</p>
+<div class="panel">
+  <div class="row"><button class="btn go" id="st-play" type="button">Play</button><button class="btn" id="st-prev" type="button">Back</button><button class="btn" id="st-next" type="button">Next</button></div>
+  <div class="steps" id="steps"></div>
+  <div class="track" aria-hidden="true"><i id="st-track"></i></div>
+  <div class="detail" id="st-detail" style="--c:var(--pass)" aria-live="polite"></div>
+</div>
 
-<h2>The agent loop</h2>
-<p class="sub">An AI agent runs the suite and fixes tests, with guardrails so it cannot make a red suite green by cheating.</p>
-<ol class="steps">
-  <li><b>Run and summarise.</b> The <code>/e2e-fix</code> skill runs Playwright and condenses the failures.</li>
-  <li><b>Classify each failure</b> as test bug, app bug or flaky. Unsure means it stops and reports.</li>
-  <li><b>Fix only test bugs</b>, only under <code>e2e/</code>. No loosened assertions, no sleeps, no <code>test.skip</code>, no snapshot updates.</li>
-  <li><b>Report app bugs</b> with the trace instead of hiding them, and prove the app code is unchanged by fingerprint.</li>
-</ol>
-<figure class="diagram">
-<svg viewBox="0 0 1000 360" role="img" aria-label="The agent runs the suite, then classifies each failure: test bugs are fixed inside e2e, app bugs are reported and left failing, flaky tests get an event-based wait.">
-<defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-<rect class="dg-step" x="10" y="130" width="170" height="80" rx="14"/><text class="dg-b" x="95" y="165" text-anchor="middle">Run the suite</text><text class="dg-s" x="95" y="186" text-anchor="middle">/e2e-fix</text>
-<line class="dg-line" x1="180" y1="170" x2="235" y2="170" marker-end="url(#ar3)"/>
-<rect class="dg-step" x="240" y="130" width="190" height="80" rx="14"/><text class="dg-b" x="335" y="165" text-anchor="middle">Classify each failure</text><text class="dg-s" x="335" y="186" text-anchor="middle">trace + screenshot first</text>
-<line class="dg-line" x1="430" y1="170" x2="490" y2="55" marker-end="url(#ar3)"/>
-<rect class="dg-ok" x="495" y="20" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="50" text-anchor="middle">TEST BUG</text><text class="dg-s" x="595" y="70" text-anchor="middle">locator, timing, wrong assumption</text>
-<line class="dg-line" x1="430" y1="170" x2="490" y2="180" marker-end="url(#ar3)"/>
-<rect class="dg-warn" x="495" y="145" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="175" text-anchor="middle">APP BUG</text><text class="dg-s" x="595" y="195" text-anchor="middle">the app is wrong</text>
-<line class="dg-line" x1="430" y1="170" x2="490" y2="305" marker-end="url(#ar3)"/>
-<rect class="dg-box" x="495" y="270" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="300" text-anchor="middle">FLAKY</text><text class="dg-s" x="595" y="320" text-anchor="middle">passes and fails untouched</text>
-<line class="dg-line" x1="695" y1="55" x2="745" y2="55" marker-end="url(#ar3)"/>
-<rect class="dg-ok" x="750" y="20" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="50" text-anchor="middle">Fix the test, only under e2e/</text><text class="dg-s" x="870" y="70" text-anchor="middle">no loosened asserts, no sleeps</text>
-<line class="dg-line" x1="695" y1="180" x2="745" y2="180" marker-end="url(#ar3)"/>
-<rect class="dg-warn" x="750" y="145" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="175" text-anchor="middle">Report it, leave it failing</text><text class="dg-s" x="870" y="195" text-anchor="middle">trace path + repro for a human</text>
-<line class="dg-line" x1="695" y1="305" x2="745" y2="305" marker-end="url(#ar3)"/>
-<rect class="dg-box" x="750" y="270" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="300" text-anchor="middle">Repeat x5, wait on an event</text><text class="dg-s" x="870" y="320" text-anchor="middle">never a blanket retry</text>
-</svg><figcaption>Guardrails that keep a green suite honest: it never updates screenshots, never skips a test, and proves by fingerprint that the app code is unchanged.</figcaption></figure>
-<p style="margin-top:12px">In a blind trial with two seeded breaks it fixed the test bug and reported the app bug.</p>
+<h2 id="agent-loop">The agent loop</h2>
+<p class="sub">An AI agent runs the suite and fixes tests, with guardrails so it cannot make a red suite green by cheating. Pick a failure and watch it get handled.</p>
+<div class="panel">
+  <div class="row" id="ag-btns">
+    <button class="btn" type="button" data-k="test">A locator is wrong</button>
+    <button class="btn" type="button" data-k="app">The app returns the wrong data</button>
+    <button class="btn" type="button" data-k="flaky">It fails once, then passes</button>
+  </div>
+  <figure class="fig" style="margin-top:12px;border:0;padding:0">
+    <svg class="agent" id="agent" viewBox="0 0 1000 360" role="img" aria-label="The agent runs the suite, then classifies each failure: test bugs are fixed inside e2e, app bugs are reported and left failing, flaky tests get an event-based wait.">
+      <rect class="node" id="n-run" x="10" y="140" width="170" height="80" rx="14"/><text class="dg-b" x="95" y="175" text-anchor="middle">Run the suite</text><text class="dg-s" x="95" y="196" text-anchor="middle">/e2e-fix</text>
+      <line class="edge" id="e-1" x1="180" y1="180" x2="240" y2="180"/>
+      <rect class="node" id="n-cls" x="245" y="140" width="190" height="80" rx="14"/><text class="dg-b" x="340" y="175" text-anchor="middle">Classify each failure</text><text class="dg-s" x="340" y="196" text-anchor="middle">trace + screenshot first</text>
+      <line class="edge" id="e-test" x1="435" y1="170" x2="495" y2="55"/>
+      <line class="edge" id="e-app" x1="435" y1="180" x2="495" y2="180"/>
+      <line class="edge" id="e-flaky" x1="435" y1="190" x2="495" y2="305"/>
+      <rect class="node" id="n-test" style="--c:var(--pass)" x="500" y="20" width="200" height="70" rx="12"/><text class="dg-b" x="600" y="50" text-anchor="middle">TEST BUG</text><text class="dg-s" x="600" y="70" text-anchor="middle">locator, timing, assumption</text>
+      <rect class="node" id="n-app" style="--c:var(--debt)" x="500" y="145" width="200" height="70" rx="12"/><text class="dg-b" x="600" y="175" text-anchor="middle">APP BUG</text><text class="dg-s" x="600" y="195" text-anchor="middle">the app is wrong</text>
+      <rect class="node" id="n-flaky" style="--c:var(--l-chromium)" x="500" y="270" width="200" height="70" rx="12"/><text class="dg-b" x="600" y="300" text-anchor="middle">FLAKY</text><text class="dg-s" x="600" y="320" text-anchor="middle">passes and fails untouched</text>
+      <line class="edge" id="e-t2" x1="700" y1="55" x2="750" y2="55"/><line class="edge" id="e-a2" x1="700" y1="180" x2="750" y2="180"/><line class="edge" id="e-f2" x1="700" y1="305" x2="750" y2="305"/>
+      <rect class="node" id="a-test" style="--c:var(--pass)" x="755" y="20" width="235" height="70" rx="12"/><text class="dg-b" x="872" y="50" text-anchor="middle">Fix the test, under e2e/ only</text><text class="dg-s" x="872" y="70" text-anchor="middle">no loosened asserts, no sleeps</text>
+      <rect class="node" id="a-app" style="--c:var(--debt)" x="755" y="145" width="235" height="70" rx="12"/><text class="dg-b" x="872" y="175" text-anchor="middle">Report it, leave it failing</text><text class="dg-s" x="872" y="195" text-anchor="middle">trace path + repro for a human</text>
+      <rect class="node" id="a-flaky" style="--c:var(--l-chromium)" x="755" y="270" width="235" height="70" rx="12"/><text class="dg-b" x="872" y="300" text-anchor="middle">Repeat ×5, wait on an event</text><text class="dg-s" x="872" y="320" text-anchor="middle">never a blanket retry</text>
+    </svg>
+  </figure>
+  <p class="log" id="ag-log">Guardrails that keep a green suite honest: it never updates screenshots, never skips a test, stops after three fix rounds, and proves by fingerprint that the app code is unchanged.</p>
+</div>
 
-<h2>Bugs the suite found</h2>
+<h2 id="bugs">Bugs the suite found</h2>
 <div class="finds">
   <div class="find"><p><b>The add form silently dropped a submit under load.</b> Stale React state at submit time, about 1 in 3000 normally and at least 3 in 120 under CPU load.</p><p class="by">Found by a rapid-fire UI test and trace analysis. Fixed with an uncontrolled form: 240 of 240 passes under the same load.</p></div>
   <div class="find"><p><b>The server coerced types and stripped fields</b> that the contract says to reject (<code>"2"</code> became <code>2</code>).</p><p class="by">Found by the API contract tests. Fixed with strict validation.</p></div>
   <div class="find"><p><b>The rate limiter did nothing.</b> It was registered before the routes existed, so it never applied.</p><p class="by">Found by its own unit test (expected 429, got 200).</p></div>
+  <div class="find"><p><b>The photo viewer did not focus its Close button.</b> React's <code>autoFocus</code> runs before <code>showModal()</code>, which then focused the first button instead.</p><p class="by">Found by a focus assertion written before the viewer was finished.</p></div>
   <div class="find"><p><b>The visual tests were too lenient.</b> A recoloured button label passed, and the update command silently did nothing.</p><p class="by">Found by mutating the app to see if the suite noticed. Budget tightened to 100 px.</p></div>
   <div class="find"><p><b>Primary buttons had 1.6 to 3.8:1 contrast</b> and the gradient title 2.17:1. axe is blind to gradients.</p><p class="by">Found by measuring the rendered gradient stops at both ends.</p></div>
   <div class="find"><p><b>A high-severity advisory in <code>@fastify/static</code></b> plus moderate dev-tool ones.</p><p class="by">Found by the dependency audit gate. Upgraded, now zero.</p></div>
@@ -294,13 +381,16 @@ figure.diagram figcaption { margin-top: 10px; font-size: .88rem; color: var(--mu
 
 <h2>Known gaps</h2>
 <div class="finds">
-  <div class="find gap"><p><span class="tag">Open</span>Linux baselines depend on the runner image's fonts. If GitHub changes the image they must be regenerated with the manual workflow.</p></div>
+  <div class="find gap"><p><span class="tag">Open</span>Linux visual baselines depend on the runner image's fonts. If GitHub changes the image they must be regenerated with the manual workflow.</p></div>
   <div class="find gap"><p><span class="tag">Open</span>No authentication by design: the list code is the credential, about 30 bits. Rate limiting makes online guessing impractical, but it is not a substitute for login if the data became sensitive.</p></div>
-  <div class="find gap"><p><span class="tag">Open</span>No load or soak testing beyond 100 parallel requests, no DAST scan, and HTTPS is expected from a reverse proxy.</p></div>
+  <div class="find gap"><p><span class="tag">Open</span>Photos live in the SQLite file (at most 50 per list, 1 MiB each), with no per-database quota and no server-side re-encoding. No load or soak testing beyond 100 parallel requests, no DAST scan, and HTTPS is expected from a reverse proxy.</p></div>
 </div>
 
-<h2>Run it</h2>
-<pre>git clone https://github.com/HomoncikT/shoplist.git
+<h2 id="run">Run it</h2>
+<p class="sub">Press replay to watch the full verification run. It replays the real numbers from the latest Linux CI run; it does not execute anything.</p>
+<div class="row"><button class="btn go" id="tm-run" type="button">Replay the run</button><span class="note" style="color:var(--muted);font-size:.85rem">CI run 51355457963, 2026-12-23</span></div>
+<div class="term" id="term" role="log" aria-label="Replay of the test run"></div>
+<pre class="code">git clone https://github.com/HomoncikT/shoplist.git
 cd shoplist
 npm install
 npx playwright install chromium webkit
@@ -311,8 +401,317 @@ npm run test:all      # vitest + every Playwright project
 npm run test:security # security specs
 npm run audit:deps    # dependency audit gate</pre>
 
-<footer>Numbers verified on 2026-12-23: 96 vitest and 353 Playwright, passing locally and in CI on Linux (all projects, including visual).</footer>
-
+<footer>Numbers verified on 2026-12-23: 96 vitest and 353 Playwright, passing locally and in CI on Linux (all projects, including visual). The mini replica above is a simplified in-page copy of the add form, not the real app.</footer>
 </div>
+
+<script>
+(function () {
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var hot = window.claude && window.claude.hot;
+
+  /* ---------- theme toggle ---------- */
+  var modes = ['auto', 'light', 'dark'], mode = 'auto';
+  try { mode = localStorage.getItem('sl-theme') || 'auto'; } catch (e) {}
+  function applyTheme() {
+    if (mode === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
+    $('#theme').textContent = 'Theme: ' + mode;
+  }
+  $('#theme').addEventListener('click', function () {
+    mode = modes[(modes.indexOf(mode) + 1) % 3];
+    try { localStorage.setItem('sl-theme', mode); } catch (e) {}
+    applyTheme();
+  });
+  applyTheme();
+
+  /* ---------- nav highlight ---------- */
+  var links = $$('.nav a');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id); }); });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    ['top', 'app', 'layers', 'change', 'agent-loop', 'bugs', 'run'].forEach(function (id) { var n = document.getElementById(id); if (n) io.observe(n); });
+  }
+
+  /* ---------- test squares ---------- */
+  var LAYERS = [
+    { k: 'u', name: 'vitest (unit, security, photos, audit)', n: 96, cls: 'u' },
+    { k: 'a', name: 'API specs, real HTTP', n: 136, cls: 'a' },
+    { k: 'c', name: 'Chromium: flows, a11y, security, units, photos', n: 99, cls: 'c' },
+    { k: 'w', name: 'WebKit: same specs', n: 99, cls: 'w' },
+    { k: 'm', name: 'Mobile: Pixel 7 + iPhone 14', n: 12, cls: 'm' },
+    { k: 'v', name: 'Visual regression', n: 7, cls: 'v' }
+  ];
+  var dotsEl = $('#dots'), legend = $('#legend'), dots = [];
+  LAYERS.forEach(function (L) {
+    for (var i = 0; i < L.n; i++) { var d = el('span', 'dot ' + L.cls); d.title = L.name; d.dataset.k = L.k; dotsEl.appendChild(d); dots.push(d); }
+    var b = el('button', 'leg ' + L.cls, '<i></i><span>' + esc(L.name.split(':')[0].split(' (')[0]) + '</span> <b>' + L.n + '</b>');
+    b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.k = L.k; legend.appendChild(b);
+  });
+  var idx = 0;
+  function reveal() {
+    var step = 9;
+    for (var i = 0; i < step && idx < dots.length; i++, idx++) dots[idx].classList.add('on');
+    if (idx < dots.length) requestAnimationFrame(reveal);
+  }
+  if (reduce) dots.forEach(function (d) { d.classList.add('on'); }); else requestAnimationFrame(reveal);
+  var focused = null;
+  legend.addEventListener('click', function (e) {
+    var b = e.target.closest('.leg'); if (!b) return;
+    var k = b.dataset.k; focused = focused === k ? null : k;
+    $$('.leg', legend).forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.k === focused)); });
+    if (focused) dotsEl.setAttribute('data-focus', focused); else dotsEl.removeAttribute('data-focus');
+    dots.forEach(function (d) { d.classList.toggle('on-f', d.dataset.k === focused); });
+    var L = LAYERS.filter(function (l) { return l.k === focused; })[0];
+    $('#dots-status').textContent = L ? L.n + ' tests: ' + L.name : '449 tests across 6 layers. Hover a square, or pick a layer.';
+  });
+
+  /* ---------- count-up numbers and bars when scrolled into view ---------- */
+  function countUp(node) {
+    var to = +node.dataset.count; if (reduce || !to) return;
+    var t0 = performance.now();
+    (function tick(t) { var p = Math.min(1, (t - t0) / 1100); node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); })(t0);
+  }
+  function fillBars() { $$('.bar .fill').forEach(function (f) { f.style.width = f.dataset.w + '%'; }); }
+  if (reduce || !('IntersectionObserver' in window)) { fillBars(); }
+  else {
+    var io2 = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (!e.isIntersecting) return; io2.unobserve(e.target); if (e.target.classList.contains('bars')) fillBars(); else countUp(e.target); });
+    }, { threshold: .4 });
+    $$('[data-count]').forEach(function (n) { io2.observe(n); });
+    io2.observe($('.bars'));
+  }
+
+  /* ---------- coverage matrix ---------- */
+  var COLS = [[250, 'Browser UI', 'React'], [400, 'HTTP boundary', '/api/*'], [550, 'Server logic', 'Fastify'], [700, 'SQLite file', 'items + photos']];
+  var ROWS = [
+    { id: 'unit', label: 'Unit + security (vitest)', c0: 2, c1: 3, note: 'app.inject(), in-memory DB', n: '96', cls: 'u',
+      does: 'Calls the server in-process with no network. The fastest layer and the best at pinpointing a rule that broke.',
+      cmd: 'npm test', tests: ['rejects 1.5 pcs (400) but accepts 1.5 kg', 'rejects HTML named as image/jpeg by content (415)', 'caps photos per list at 50 (422); replacing is still allowed', 'a spoofed X-Forwarded-For does not reset the rate-limit budget', 'another list\'s code cannot read, replace or delete a photo'] },
+    { id: 'api', label: 'API specs (real HTTP)', c0: 1, c1: 3, note: 'real server, real requests, schema-checked', n: '136', cls: 'a',
+      does: 'Boots the real server and sends real requests. Every response body is validated against the shared JSON Schemas.',
+      cmd: 'npm run test:api', tests: ['413 above 1 MiB, success exactly at 1 MiB', 'after too many wrong codes even a VALID code is refused', 'eleven path-traversal URLs never serve repository files', 'photoRev changes on replace and again on remove + re-add', 'error responses never leak stack traces, paths or SQL'] },
+    { id: 'crash', label: 'Crash + persistence', c0: 1, c1: 3, note: 'kill -9, restart, read the file', n: '4', cls: 'a',
+      does: 'Starts a private server, writes data, kills it with SIGKILL, restarts it on the same file and checks nothing was lost.',
+      cmd: 'npx playwright test persistence --project=api', tests: ['data survives a restart (crash, no clean shutdown)', 'ids are never reused after a restart', 'photos and units survive a crash (SIGKILL) restart'] },
+    { id: 'browser', label: 'Browser flows, a11y, mobile', c0: 0, c1: 3, note: 'Chromium, WebKit, Pixel 7, iPhone 14', n: '99+99+12', cls: 'c',
+      does: 'Drives the real UI in real browsers. Test data is created through the API and asserted through the UI, so tests never depend on each other.',
+      cmd: 'npm run test:e2e', tests: ['viewer: open, replace, remove, and close with Escape', 'another person sees the photo (and its removal) through polling', 'rapid-fire adds: nothing is dropped (found a real bug)', 'axe WCAG 2.2 AA on 10 UI states, light and dark', 'touch targets are at least 24x24 px; no sideways scroll'] },
+    { id: 'csp', label: 'Browser security (CSP)', c0: 0, c1: 1, note: 'zero violations, injected script blocked', n: '5+5', cls: 'w',
+      does: 'Listens for real securitypolicyviolation events while running the main flows, and tries to inject script.',
+      cmd: 'npm run test:security', tests: ['the main flows run with zero CSP violations and zero console errors', 'injected inline script cannot run and is reported as a violation', 'item text containing markup is rendered as text, never as HTML', 'the app cannot be embedded in a frame (clickjacking)', 'the photo flow runs with zero CSP violations'] },
+    { id: 'visual', label: 'Visual regression', c0: 0, c1: 0, note: 'pixels', n: '7', cls: 'v',
+      does: 'Compares screenshots with approved baselines (100 px budget). Only a human updates baselines; Linux ones are generated on the CI runner image.',
+      cmd: 'npm run test:visual', tests: ['home page, light and dark', 'list page with open and bought items', 'list with measured units and photo thumbnails', 'photo viewer'] },
+    { id: 'audit', label: 'Dependency audit gate', c0: 0, c1: 2, note: 'npm audit, expiring allow-list', n: '13', cls: 'm',
+      does: 'Fails the build on unaccepted high or critical advisories. Accepted ones need a reason and expire after 90 days; stale entries fail too.',
+      cmd: 'npm run audit:deps', tests: ['fails when an advisory is not on the allow-list', 'an expired allow-list entry fails the gate again', 'fails closed when npm audit itself errors', 'rejects allow-list entries without a reason'] }
+  ];
+  var CLR = { u: 'var(--l-unit)', a: 'var(--l-api)', c: 'var(--l-chromium)', w: 'var(--l-webkit)', m: 'var(--l-mobile)', v: 'var(--l-visual)' };
+  var svg = $('#matrix'), NS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, text) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; }
+  var heads = COLS.map(function (c) {
+    var g = s('g'); g.appendChild(s('rect', { class: 'dg-head', x: c[0], y: 8, width: 140, height: 52, rx: 10 }));
+    g.appendChild(s('text', { class: 'dg-b', x: c[0] + 70, y: 30, 'text-anchor': 'middle' }, c[1]));
+    g.appendChild(s('text', { class: 'dg-s', x: c[0] + 70, y: 48, 'text-anchor': 'middle' }, c[2])); svg.appendChild(g); return g.firstChild;
+  });
+  svg.appendChild(s('text', { class: 'dg-h', x: 0, y: 38 }, 'Test layer')); svg.appendChild(s('text', { class: 'dg-h', x: 990, y: 38, 'text-anchor': 'end' }, 'Tests'));
+  var rowEls = ROWS.map(function (R, i) {
+    var y = 80 + i * 54, x0 = COLS[R.c0][0], x1 = COLS[R.c1][0] + 140;
+    var g = s('g', { class: 'mrow', tabindex: 0, role: 'button', 'aria-pressed': 'false', 'aria-label': R.label + ', ' + R.n + ' tests. Show details.' });
+    g.style.setProperty('--c', CLR[R.cls]);
+    g.appendChild(s('rect', { x: 0, y: y - 4, width: 1000, height: 48, fill: 'transparent' }));
+    g.appendChild(s('text', { class: 'dg-b lab', x: 0, y: y + 25 }, R.label));
+    g.appendChild(s('rect', { class: 'bar', x: x0, y: y, width: x1 - x0, height: 40, rx: 10 }));
+    g.appendChild(s('text', { class: 'dg-t', x: (x0 + x1) / 2, y: y + 25, 'text-anchor': 'middle' }, R.note));
+    g.appendChild(s('text', { class: 'dg-n', x: 990, y: y + 25, 'text-anchor': 'end' }, R.n));
+    svg.appendChild(g); return g;
+  });
+  svg.appendChild(s('rect', { class: 'dg-contract', x: 250, y: 470, width: 590, height: 52, rx: 10 }));
+  svg.appendChild(s('text', { class: 'dg-b', x: 545, y: 492, 'text-anchor': 'middle' }, 'contract/ : one set of JSON Schemas'));
+  svg.appendChild(s('text', { class: 'dg-s', x: 545, y: 510, 'text-anchor': 'middle' }, 'server validates with it, web derives its types from it, tests check responses against it'));
+  var detail = $('#detail'), selected = -1;
+  function copyBtn(text, btn) {
+    btn.addEventListener('click', function () {
+      var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400); };
+      try { navigator.clipboard.writeText(text).then(done, function () { btn.textContent = 'Select it'; }); } catch (e) { btn.textContent = 'Select it'; }
+    });
+  }
+  function select(i) {
+    selected = i; var R = i >= 0 ? ROWS[i] : null;
+    rowEls.forEach(function (g, j) { g.classList.toggle('sel', j === i); g.classList.toggle('dimmed', i >= 0 && j !== i); g.setAttribute('aria-pressed', String(j === i)); });
+    heads.forEach(function (h, c) { var on = R && c >= R.c0 && c <= R.c1; h.classList.toggle('hot', !!on); if (on) h.style.setProperty('--c', CLR[R.cls]); });
+    if (!R) { detail.removeAttribute('style'); detail.innerHTML = '<h3>Pick a layer</h3><p style="margin:0;color:var(--muted)">Each row is a kind of test. The coloured bar shows which parts of the app it runs against.</p>'; return; }
+    detail.style.setProperty('--c', CLR[R.cls]);
+    detail.innerHTML = '<h3>' + esc(R.label) + ' <span class="mono" style="color:var(--muted);font-weight:500">' + esc(R.n) + ' tests</span></h3><p style="margin:0">' + esc(R.does) + '</p><ul>' + R.tests.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><div class="cmd"><span>$ ' + esc(R.cmd) + '</span><button type="button">Copy</button></div>';
+    copyBtn(R.cmd, $('.cmd button', detail));
+  }
+  rowEls.forEach(function (g, i) {
+    g.addEventListener('click', function () { select(selected === i ? -1 : i); });
+    g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(selected === i ? -1 : i); } });
+  });
+  select(3);
+
+  /* ---------- change stepper ---------- */
+  var STEPS = [
+    ['Change the contract', 'The JSON Schemas in contract/ are the one definition of the API. Add unit and photoRev there first and the compiler immediately shows every place that has not caught up: the server, the web types, the tests.'],
+    ['Write tests first', 'Failing vitest and real-HTTP tests describe the rules before any code exists: pcs must be whole, kg takes decimals, an HTML file renamed .jpg is rejected, one list cannot read another list\'s photo.'],
+    ['Implement', 'Server first (units, upload endpoint with magic-byte check, size and count limits), then the UI (unit selector, photo picker that shrinks in the browser, thumbnail and viewer).'],
+    ['Browser specs', 'Playwright drives Chromium and WebKit through the real flows, plus axe accessibility on each new state, mobile viewports, a CSP run with photos, and visual snapshots.'],
+    ['Prove tests can fail', 'Break the app on purpose: remove the content check, unscope the photo route, drop the cap, let pcs accept fractions. Each break must turn specific tests red. Then restore and check by hash.'],
+    ['Push: CI on Linux', 'GitHub Actions runs typecheck, vitest, the dependency audit and every Playwright project on a clean Ubuntu machine. Reports and traces are kept when something fails.'],
+    ['Baselines workflow', 'New screens need Linux screenshots. A manual workflow generates them on the CI image and re-runs them three times for stability. A human reviews the images before they are committed.']
+  ];
+  var stepsEl = $('#steps'), sd = $('#st-detail'), cur = 0, timer = null, playing = false;
+  STEPS.forEach(function (st, i) { var b = el('button', 'step', '<b>' + esc(st[0]) + '</b>'); b.type = 'button'; b.addEventListener('click', function () { stop(); show(i); }); stepsEl.appendChild(b); });
+  function show(i) {
+    cur = Math.max(0, Math.min(STEPS.length - 1, i));
+    $$('.step', stepsEl).forEach(function (b, j) { b.classList.toggle('now', j === cur); b.classList.toggle('past', j < cur); if (j === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    $('#st-track').style.width = ((cur + 1) / STEPS.length * 100) + '%';
+    sd.innerHTML = '<h3>' + (cur + 1) + '. ' + esc(STEPS[cur][0]) + '</h3><p style="margin:0">' + esc(STEPS[cur][1]) + '</p>';
+    $('#st-prev').disabled = cur === 0; $('#st-next').disabled = cur === STEPS.length - 1;
+  }
+  function stop() { playing = false; clearInterval(timer); $('#st-play').textContent = 'Play'; }
+  function play() {
+    if (playing) { stop(); return; }
+    if (cur >= STEPS.length - 1) show(0);
+    playing = true; $('#st-play').textContent = 'Pause';
+    timer = setInterval(function () { if (cur >= STEPS.length - 1) { stop(); return; } show(cur + 1); }, 2600);
+  }
+  $('#st-play').addEventListener('click', play);
+  $('#st-prev').addEventListener('click', function () { stop(); show(cur - 1); });
+  $('#st-next').addEventListener('click', function () { stop(); show(cur + 1); });
+  show(0);
+
+  /* ---------- agent simulator ---------- */
+  var SCEN = {
+    test: { c: 'var(--pass)', path: ['n-run', 'e-1', 'n-cls', 'e-test', 'n-test', 'e-t2', 'a-test'],
+      say: '<b>Test bug.</b> The trace shows the button exists but the test used an outdated locator. The agent edits only the test, under e2e/, reruns that one test, then the full suite, and quotes the pass count. It may not loosen an assertion or add a sleep.' },
+    app: { c: 'var(--debt)', path: ['n-run', 'e-1', 'n-cls', 'e-app', 'n-app', 'e-a2', 'a-app'],
+      say: '<b>App bug.</b> The API returned the wrong quantity, and the test is right. The agent leaves the test failing, reports it with the trace path and a reproduction, and proves by fingerprint that it did not touch the app. A human decides what to fix.' },
+    flaky: { c: 'var(--l-chromium)', path: ['n-run', 'e-1', 'n-cls', 'e-flaky', 'n-flaky', 'e-f2', 'a-flaky'],
+      say: '<b>Flaky.</b> It fails once and passes on rerun. The agent repeats it five times, finds the missing wait and replaces it with an event-based one. Blanket retries are not allowed, because they hide real races.' }
+  };
+  var agent = $('#agent'), agentTimers = [];
+  function agReset() { agentTimers.forEach(clearTimeout); agentTimers = []; agent.classList.remove('run'); $$('.node,.edge', agent).forEach(function (n) { n.classList.remove('on'); }); }
+  $('#ag-btns').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var S = SCEN[b.dataset.k]; agReset();
+    $$('#ag-btns button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    var log = $('#ag-log'); log.style.setProperty('--c', S.c); log.innerHTML = 'Running…';
+    agent.classList.add('run'); agent.style.setProperty('--c', S.c);
+    S.path.forEach(function (id, i) {
+      var go = function () { var n = document.getElementById(id); n.style.setProperty('--c', S.c); n.classList.add('on'); if (i === S.path.length - 1) log.innerHTML = S.say; };
+      if (reduce) go(); else agentTimers.push(setTimeout(go, i * 520));
+    });
+  });
+
+  /* ---------- try-it replica ---------- */
+  var items = [{ name: 'Flour', qty: 1.5, unit: 'kg', done: false, pic: '' }, { name: 'Burger buns', qty: 2, unit: 'pcs', done: false, pic: '' }];
+  var picData = '', feedEl = $('#feed'), feedN = 0;
+  var BOTTLE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#ecdca0"/><rect x="19" y="6" width="10" height="9" fill="#2f4f2a"/><rect x="15" y="14" width="18" height="30" rx="5" fill="#4f7a43"/><rect x="18" y="24" width="12" height="12" rx="2" fill="#f5efe0"/></svg>');
+  var TIN = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#cfe3dc"/><rect x="10" y="16" width="28" height="26" rx="4" fill="#4a7f6e"/><rect x="10" y="21" width="28" height="4" fill="#dcebe5"/><rect x="19" y="9" width="10" height="8" rx="2" fill="#2f5a4c"/></svg>');
+  var sampleN = 0;
+  function note(title, where, color) {
+    var first = feedEl.querySelector('.empty'); if (first) first.remove();
+    var li = el('li', '', '<b>' + esc(title) + '</b><span>' + esc(where) + '</span>'); li.style.setProperty('--c', color);
+    feedEl.insertBefore(li, feedEl.firstChild); while (feedEl.children.length > 12) feedEl.lastChild.remove(); feedN++;
+  }
+  function problem(q, unit) {
+    if (unit === 'pcs') { if (Math.floor(q) !== q) return 'Quantity must be a whole number for pcs'; if (q < 1 || q > 999) return 'Quantity for pcs must be between 1 and 999'; return null; }
+    if (q < 0.001 || q > 99999) return 'Quantity must be between 0.001 and 99999';
+    if (Math.round(q * 1000) / 1000 !== q) return 'Quantity can have at most 3 decimals'; return null;
+  }
+  function render() {
+    var ul = $('#m-list'); ul.innerHTML = '';
+    items.forEach(function (it, i) {
+      var li = el('li', it.done ? 'done' : '');
+      var t = el('button', 'tick'); t.type = 'button'; t.setAttribute('aria-label', 'Mark ' + it.name + ' as bought'); t.setAttribute('aria-pressed', String(it.done));
+      t.addEventListener('click', function () { it.done = !it.done; note(it.done ? 'checking moves an item to the basket' : 'unchecking moves it back', 'Browser flows · e2e/specs/items.spec.ts', 'var(--l-chromium)'); render(); });
+      li.appendChild(t);
+      if (it.pic) { var im = el('img'); im.src = it.pic; im.alt = ''; li.appendChild(im); }
+      li.appendChild(el('span', 'nm', esc(it.name)));
+      li.appendChild(el('span', 'qty', it.unit === 'pcs' ? '×' + it.qty : it.qty + ' ' + it.unit));
+      var x = el('button', 'x', 'Remove'); x.type = 'button'; x.setAttribute('aria-label', 'Delete ' + it.name);
+      x.addEventListener('click', function () { items.splice(i, 1); note('deleting an item with a photo removes it from the page and the API', 'Browser flows + API · photos.spec.ts', 'var(--l-api)'); render(); });
+      li.appendChild(x); ul.appendChild(li);
+    });
+    var done = items.filter(function (i) { return i.done; }).length;
+    $('#m-bar').style.width = (items.length ? done / items.length * 100 : 0) + '%';
+    $('#m-progress').textContent = done + ' of ' + items.length + ' in basket';
+    if (hot && hot.snapshot) hot.snapshot(function () { return { items: items.map(function (i) { return { name: i.name, qty: i.qty, unit: i.unit, done: i.done }; }) }; });
+  }
+  function showErr(msg) { var e = $('#m-err'); e.hidden = !msg; e.textContent = msg || ''; }
+  $('#m-unit').addEventListener('change', function () {
+    var pcs = this.value === 'pcs';
+    note(pcs ? 'the allowed range follows the unit: 1000 pcs is blocked' : 'measured units accept decimals, pieces do not', 'Browser flows · e2e/specs/units.spec.ts', 'var(--l-chromium)');
+  });
+  $('#m-form').addEventListener('submit', function (ev) {
+    ev.preventDefault(); showErr('');
+    var name = $('#m-name').value.trim(), unit = $('#m-unit').value, raw = $('#m-qty').value.trim().replace(',', '.');
+    if (!name) { showErr('Type an item name first.'); $('#m-name').focus(); return; }
+    var q = Number(raw);
+    if (raw === '' || !isFinite(q)) { showErr('Quantity must be a number.'); return; }
+    var p = problem(q, unit);
+    if (p) {
+      showErr(p + ' (the real server answers 400)');
+      note('rejects ' + raw + ' ' + unit + ' (400)', 'vitest + API · server/test/units-photos.test.ts', 'var(--l-unit)');
+      return;
+    }
+    items.push({ name: name, qty: q, unit: unit, done: false, pic: picData });
+    if (picData) note('attach a photo while adding: chip, thumbnail that really loads', 'Browser flows · e2e/specs/photos.spec.ts', 'var(--l-chromium)');
+    else if (unit !== 'pcs') note('accepts ' + q + ' ' + unit, 'vitest · server/test/units-photos.test.ts', 'var(--l-unit)');
+    else note('adds an item with quantity and note', 'API · e2e/specs/api/contract.spec.ts', 'var(--l-api)');
+    picData = ''; $('#m-photo-name').textContent = ''; $('#m-photo').value = '';
+    $('#m-name').value = ''; $('#m-qty').value = '1'; $('#m-unit').value = 'pcs'; render(); $('#m-name').focus();
+  });
+  $('#m-sample').addEventListener('click', function () { picData = sampleN++ % 2 ? TIN : BOTTLE; $('#m-photo-name').textContent = 'Sample photo attached'; });
+  $('#m-photo').addEventListener('change', function () {
+    var f = this.files && this.files[0]; showErr(''); if (!f) return;
+    var input = this;
+    if (!window.createImageBitmap) { showErr('Your browser cannot read pictures here.'); return; }
+    createImageBitmap(f).then(function (bmp) {
+      var c = document.createElement('canvas'), sc = Math.min(1, 96 / Math.max(bmp.width, bmp.height));
+      c.width = Math.max(1, Math.round(bmp.width * sc)); c.height = Math.max(1, Math.round(bmp.height * sc));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); picData = c.toDataURL('image/jpeg', .8);
+      $('#m-photo-name').textContent = f.name + ' (shrunk in your browser, never uploaded)';
+      note('a big picture is shrunk in the browser before upload', 'Browser flows · e2e/specs/photos.spec.ts', 'var(--l-chromium)');
+    }, function () {
+      picData = ''; input.value = ''; $('#m-photo-name').textContent = '';
+      showErr('That file could not be read as a picture. Try a JPEG or PNG.');
+      note('a file that is not a picture shows an error and nothing is attached', 'Browser flows · e2e/specs/photos.spec.ts', 'var(--l-chromium)');
+    });
+  });
+  var empty = el('li', 'empty', 'Nothing yet. Add an item or tick one.'); feedEl.appendChild(empty);
+  function start(d) { if (d && d.items && d.items.length) items = d.items.map(function (i) { return { name: i.name, qty: i.qty, unit: i.unit, done: i.done, pic: '' }; }); render(); }
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || null);
+
+  /* ---------- terminal replay ---------- */
+  var TERM = [
+    ['$ npm run typecheck', 0], ['  contract, server, web, e2e ........ <ok>ok</ok>', 350], ['$ npm test', 500],
+    ['  Test Files  4 passed (4)', 300], ['  Tests       <ok>96 passed (96)</ok>', 350], ['$ npm run audit:deps', 500], ['  audit gate: <ok>OK</ok> (no unaccepted high/critical advisories)', 350],
+    ['$ npx playwright test   (Linux, ubuntu-24.04)', 500],
+    ['  api .......... 136 passed', 280], ['  chromium ..... 99 passed', 280], ['  webkit ....... 99 passed', 280], ['  mobile ....... 12 passed', 280], ['  visual ....... 7 passed', 280],
+    ['  <ok>353 passed</ok> (6.6m)', 450], ['<dim>CI run 51355457963: test success, audit success</dim>', 300]
+  ];
+  var termEl = $('#term'), termBusy = false;
+  function termFmt(t) { return esc(t).replace(/&lt;ok&gt;/g, '<span class="ok">').replace(/&lt;\/ok&gt;/g, '</span>').replace(/&lt;dim&gt;/g, '<span class="dim">').replace(/&lt;\/dim&gt;/g, '</span>'); }
+  function termAll() { termEl.innerHTML = TERM.map(function (l) { return termFmt(l[0]); }).join('\n'); }
+  function termPlay() {
+    if (termBusy) return; if (reduce) { termAll(); return; }
+    termBusy = true; termEl.innerHTML = ''; var out = [], i = 0;
+    (function next() {
+      if (i >= TERM.length) { termEl.innerHTML = out.join('\n'); termBusy = false; return; }
+      out.push(termFmt(TERM[i][0])); termEl.innerHTML = out.join('\n') + '\n<span class="cur"></span>'; var d = TERM[i + 1] ? TERM[i + 1][1] : 0; i++; setTimeout(next, Math.max(120, d));
+    })();
+  }
+  $('#tm-run').addEventListener('click', termPlay);
+  termAll();
+})();
+</script>
 </body>
 </html>
