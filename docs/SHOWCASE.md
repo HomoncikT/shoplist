@@ -37,6 +37,8 @@ Run it: `npm install && npm run dev` then open http://localhost:5173 (API on :30
 
 **Total (2026-12-23): 96 vitest + 353 Playwright, all green locally.**
 
+Diagrams of the structure: [TEST-MAP.md](TEST-MAP.md).
+
 Run it: `npm run test:all` (everything), `npm test` (fast), `npm run test:security`, `npm run test:a11y`, `npm run audit:deps`.
 
 ## 3. Principles you can point at in the code

@@ -93,6 +93,26 @@ td.n { font: 600 .95rem var(--mono); font-variant-numeric: tabular-nums; white-s
 pre { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; font: 500 .88rem/1.7 var(--mono); margin: 14px 0 0; }
 footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1px solid var(--line); padding-top: 18px; }
 
+
+figure.diagram { margin: 18px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+figure.diagram svg { display: block; width: 100%; height: auto; color: var(--ink); font-family: var(--body); }
+figure.diagram figcaption { margin-top: 10px; font-size: .88rem; color: var(--muted); max-width: 80ch; }
+.dg-box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.dg-head { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+.dg-bar { fill: var(--bar); fill-opacity: .16; stroke: var(--bar); stroke-width: 1.5; }
+.dg-bar.alt { fill: var(--bar-alt); fill-opacity: .18; stroke: var(--bar-alt); }
+.dg-bar.debt { fill: var(--debt); fill-opacity: .16; stroke: var(--debt); }
+.dg-step { fill: var(--panel); stroke: var(--bar); stroke-width: 2; }
+.dg-ok { fill: var(--pass-soft); stroke: var(--pass); stroke-width: 1.5; }
+.dg-warn { fill: var(--debt-soft); stroke: var(--debt); stroke-width: 1.5; }
+.dg-contract { fill: none; stroke: var(--pass); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.dg-line { stroke: currentColor; stroke-width: 1.6; fill: none; }
+.dg-t { fill: currentColor; font-size: 13px; }
+.dg-b { fill: currentColor; font-size: 13px; font-weight: 600; }
+.dg-s { fill: var(--muted); font-size: 11.5px; }
+.dg-n { fill: var(--pass); font: 600 13px var(--mono); }
+.dg-h { fill: currentColor; font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+
 @media (max-width: 720px) {
   .s6, .s8, .s4 { grid-column: span 12; }
   .bar { grid-template-columns: 6.5rem 1fr 2.6rem; }
@@ -139,6 +159,40 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
 </div>
 <div class="contract"><b class="mono">contract/</b> JSON Schemas for every request and response. The server validates with them, the web app derives its types from them, and the tests check real responses against them with Ajv.</div>
 
+<h2>What each test layer touches</h2>
+<p class="sub">Read left to right: how much of the real stack a layer exercises.</p>
+<figure class="diagram">
+<svg viewBox="0 0 1000 540" role="img" aria-label="Each test layer covers a different slice of the app: unit tests cover server logic and database, API specs cover the HTTP boundary and below, browser specs cover everything from the UI down.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="dg-head" x="250" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="320" y="30" text-anchor="middle">Browser UI</text><text class="dg-s" x="320" y="48" text-anchor="middle">React</text>
+<rect class="dg-head" x="400" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="470" y="30" text-anchor="middle">HTTP boundary</text><text class="dg-s" x="470" y="48" text-anchor="middle">/api/*</text>
+<rect class="dg-head" x="550" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="620" y="30" text-anchor="middle">Server logic</text><text class="dg-s" x="620" y="48" text-anchor="middle">Fastify</text>
+<rect class="dg-head" x="700" y="8" width="140" height="52" rx="10"/><text class="dg-b" x="770" y="30" text-anchor="middle">SQLite file</text><text class="dg-s" x="770" y="48" text-anchor="middle">photos + items</text>
+<text class="dg-h" x="0" y="38">Test layer</text><text class="dg-h" x="990" y="38" text-anchor="end">Tests</text>
+<text class="dg-b" x="0" y="107">Unit + security (vitest)</text>
+<rect class="dg-bar" x="550" y="80" width="290" height="40" rx="10"/><text class="dg-t" x="695" y="105" text-anchor="middle">app.inject(), in-memory DB</text>
+<text class="dg-n" x="990" y="105" text-anchor="end">96</text>
+<text class="dg-b" x="0" y="161">API specs (real HTTP)</text>
+<rect class="dg-bar" x="400" y="134" width="440" height="40" rx="10"/><text class="dg-t" x="620" y="159" text-anchor="middle">real server, real requests, schema-checked</text>
+<text class="dg-n" x="990" y="159" text-anchor="end">136</text>
+<text class="dg-b" x="0" y="215">Crash + persistence</text>
+<rect class="dg-bar alt" x="400" y="188" width="440" height="40" rx="10"/><text class="dg-t" x="620" y="213" text-anchor="middle">kill -9, restart, read the file</text>
+<text class="dg-n" x="990" y="213" text-anchor="end">4</text>
+<text class="dg-b" x="0" y="269">Browser flows, a11y, mobile</text>
+<rect class="dg-bar alt" x="250" y="242" width="590" height="40" rx="10"/><text class="dg-t" x="545" y="267" text-anchor="middle">Chromium, WebKit, Pixel 7, iPhone 14</text>
+<text class="dg-n" x="990" y="267" text-anchor="end">99+99+12</text>
+<text class="dg-b" x="0" y="323">Browser security (CSP)</text>
+<rect class="dg-bar alt" x="250" y="296" width="290" height="40" rx="10"/><text class="dg-t" x="395" y="321" text-anchor="middle">zero violations, injected script blocked</text>
+<text class="dg-n" x="990" y="321" text-anchor="end">5+5</text>
+<text class="dg-b" x="0" y="377">Visual regression</text>
+<rect class="dg-bar alt" x="250" y="350" width="140" height="40" rx="10"/><text class="dg-t" x="320" y="375" text-anchor="middle">pixels</text>
+<text class="dg-n" x="990" y="375" text-anchor="end">7</text>
+<text class="dg-b" x="0" y="431">Dependency audit gate</text>
+<rect class="dg-bar debt" x="250" y="404" width="440" height="40" rx="10"/><text class="dg-t" x="470" y="429" text-anchor="middle">npm audit, expiring allow-list</text>
+<text class="dg-n" x="990" y="429" text-anchor="end">13</text>
+<rect class="dg-contract" x="250" y="470" width="590" height="52" rx="10"/><text class="dg-b" x="545" y="492" text-anchor="middle">contract/ : one set of JSON Schemas</text><text class="dg-s" x="545" y="510" text-anchor="middle">server validates with it, web derives its types from it, tests check responses against it</text>
+</svg><figcaption>Wider bars exercise more of the real stack, slower and less precisely; narrow bars are fast and pinpoint a fault. The dashed box is why a server change that breaks the web app fails to compile.</figcaption></figure>
+
 <h2>Test layers</h2>
 <p class="sub">Playwright total: 353 (136 api, 99 chromium, 99 webkit, 12 mobile, 7 visual). Plus 96 vitest.</p>
 <div class="bars" role="img" aria-label="Playwright tests by project: api 136, chromium 99, webkit 99, mobile 12, visual 7">
@@ -176,6 +230,28 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
 </table></div>
 <p style="margin-top:14px"><b>Proof the tests can fail:</b> I broke the server five ways (no helmet, a limiter that never trips, no miss-blocking, no item cap, no <code>no-store</code>). Each one turned specific tests red. The file was restored and checked by hash.</p>
 
+<h2>How a change is verified</h2>
+<p class="sub">The same path for every feature.</p>
+<figure class="diagram">
+<svg viewBox="0 0 1000 330" role="img" aria-label="Life of a change in seven steps: contract, tests first, implementation, browser specs, mutation proof, CI on Linux, reviewed visual baselines.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="dg-step" x="10" y="20" width="215" height="110" rx="14"/><circle cx="38" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="38" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">1</text><text class="dg-b" x="62" y="55">Change the contract</text><text class="dg-s" x="28" y="92">types break where code drifts</text>
+<rect class="dg-step" x="265" y="20" width="215" height="110" rx="14"/><circle cx="293" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="293" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">2</text><text class="dg-b" x="317" y="55">Write tests first</text><text class="dg-s" x="283" y="92">vitest + real-HTTP specs</text>
+<rect class="dg-step" x="520" y="20" width="215" height="110" rx="14"/><circle cx="548" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="548" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">3</text><text class="dg-b" x="572" y="55">Implement</text><text class="dg-s" x="538" y="92">server, then UI</text>
+<rect class="dg-step" x="775" y="20" width="215" height="110" rx="14"/><circle cx="803" cy="50" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="803" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">4</text><text class="dg-b" x="827" y="55">Browser specs</text><text class="dg-s" x="793" y="92">flows, a11y, mobile, visual</text>
+<rect class="dg-step" x="10" y="190" width="215" height="110" rx="14"/><circle cx="38" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="38" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">5</text><text class="dg-b" x="62" y="225">Prove tests can fail</text><text class="dg-s" x="28" y="262">break the app on purpose</text>
+<rect class="dg-step" x="265" y="190" width="215" height="110" rx="14"/><circle cx="293" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="293" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">6</text><text class="dg-b" x="317" y="225">Push: CI on Linux</text><text class="dg-s" x="283" y="262">typecheck, vitest, audit, Playwright</text>
+<rect class="dg-step" x="520" y="190" width="215" height="110" rx="14"/><circle cx="548" cy="220" r="14" fill="var(--bar)" fill-opacity=".9"/><text x="548" y="225" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">7</text><text class="dg-b" x="572" y="225">Baselines workflow</text><text class="dg-s" x="538" y="262">a human reviews new screenshots</text>
+<line class="dg-line" x1="225" y1="75" x2="263" y2="75" marker-end="url(#ar2)"/>
+<line class="dg-line" x1="480" y1="75" x2="518" y2="75" marker-end="url(#ar2)"/>
+<line class="dg-line" x1="735" y1="75" x2="773" y2="75" marker-end="url(#ar2)"/>
+<line class="dg-line" x1="225" y1="245" x2="263" y2="245" marker-end="url(#ar2)"/>
+<line class="dg-line" x1="480" y1="245" x2="518" y2="245" marker-end="url(#ar2)"/>
+<path class="dg-line" d="M882 130 L882 160 L117 160 L117 190" marker-end="url(#ar2)"/><text class="dg-s" x="500" y="152" text-anchor="middle">then</text>
+<rect class="dg-ok" x="775" y="190" width="215" height="110" rx="14"/><text class="dg-b" x="882" y="236" text-anchor="middle">Green on Linux</text><text class="dg-s" x="882" y="262" text-anchor="middle">badge on the repo</text>
+<line class="dg-line" x1="735" y1="245" x2="773" y2="245" marker-end="url(#ar2)"/>
+</svg><figcaption>Every feature in this repo, units and photos included, went through these steps. Steps 2 and 5 are what stop the tests from being decoration.</figcaption></figure>
+
 <h2>The agent loop</h2>
 <p class="sub">An AI agent runs the suite and fixes tests, with guardrails so it cannot make a red suite green by cheating.</p>
 <ol class="steps">
@@ -184,6 +260,25 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
   <li><b>Fix only test bugs</b>, only under <code>e2e/</code>. No loosened assertions, no sleeps, no <code>test.skip</code>, no snapshot updates.</li>
   <li><b>Report app bugs</b> with the trace instead of hiding them, and prove the app code is unchanged by fingerprint.</li>
 </ol>
+<figure class="diagram">
+<svg viewBox="0 0 1000 360" role="img" aria-label="The agent runs the suite, then classifies each failure: test bugs are fixed inside e2e, app bugs are reported and left failing, flaky tests get an event-based wait.">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="dg-step" x="10" y="130" width="170" height="80" rx="14"/><text class="dg-b" x="95" y="165" text-anchor="middle">Run the suite</text><text class="dg-s" x="95" y="186" text-anchor="middle">/e2e-fix</text>
+<line class="dg-line" x1="180" y1="170" x2="235" y2="170" marker-end="url(#ar3)"/>
+<rect class="dg-step" x="240" y="130" width="190" height="80" rx="14"/><text class="dg-b" x="335" y="165" text-anchor="middle">Classify each failure</text><text class="dg-s" x="335" y="186" text-anchor="middle">trace + screenshot first</text>
+<line class="dg-line" x1="430" y1="170" x2="490" y2="55" marker-end="url(#ar3)"/>
+<rect class="dg-ok" x="495" y="20" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="50" text-anchor="middle">TEST BUG</text><text class="dg-s" x="595" y="70" text-anchor="middle">locator, timing, wrong assumption</text>
+<line class="dg-line" x1="430" y1="170" x2="490" y2="180" marker-end="url(#ar3)"/>
+<rect class="dg-warn" x="495" y="145" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="175" text-anchor="middle">APP BUG</text><text class="dg-s" x="595" y="195" text-anchor="middle">the app is wrong</text>
+<line class="dg-line" x1="430" y1="170" x2="490" y2="305" marker-end="url(#ar3)"/>
+<rect class="dg-box" x="495" y="270" width="200" height="70" rx="12"/><text class="dg-b" x="595" y="300" text-anchor="middle">FLAKY</text><text class="dg-s" x="595" y="320" text-anchor="middle">passes and fails untouched</text>
+<line class="dg-line" x1="695" y1="55" x2="745" y2="55" marker-end="url(#ar3)"/>
+<rect class="dg-ok" x="750" y="20" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="50" text-anchor="middle">Fix the test, only under e2e/</text><text class="dg-s" x="870" y="70" text-anchor="middle">no loosened asserts, no sleeps</text>
+<line class="dg-line" x1="695" y1="180" x2="745" y2="180" marker-end="url(#ar3)"/>
+<rect class="dg-warn" x="750" y="145" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="175" text-anchor="middle">Report it, leave it failing</text><text class="dg-s" x="870" y="195" text-anchor="middle">trace path + repro for a human</text>
+<line class="dg-line" x1="695" y1="305" x2="745" y2="305" marker-end="url(#ar3)"/>
+<rect class="dg-box" x="750" y="270" width="240" height="70" rx="12"/><text class="dg-b" x="870" y="300" text-anchor="middle">Repeat x5, wait on an event</text><text class="dg-s" x="870" y="320" text-anchor="middle">never a blanket retry</text>
+</svg><figcaption>Guardrails that keep a green suite honest: it never updates screenshots, never skips a test, and proves by fingerprint that the app code is unchanged.</figcaption></figure>
 <p style="margin-top:12px">In a blind trial with two seeded breaks it fixed the test bug and reported the app bug.</p>
 
 <h2>Bugs the suite found</h2>
@@ -215,7 +310,7 @@ npm run test:all      # vitest + every Playwright project
 npm run test:security # security specs
 npm run audit:deps    # dependency audit gate</pre>
 
-<footer>Numbers verified locally on 2026-12-23: 96 vitest and 353 Playwright. Linux CI results and Linux visual baselines for the newest screens are refreshed after this commit.</footer>
+<footer>Numbers verified on 2026-12-23: 96 vitest and 353 Playwright, passing locally and in CI on Linux (all projects, including visual).</footer>
 
 </div>
 </body>
