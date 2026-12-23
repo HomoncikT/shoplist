@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { makePng, upload } from '../support/images';
 
 /**
  * Automated accessibility audit (axe-core, WCAG 2.0/2.1/2.2 A + AA rules) of every key UI state,
@@ -54,6 +55,36 @@ for (const scheme of ['light', 'dark'] as const) {
       await listPage.goto(code);
       await listPage.toggle('Lemonade');
       await expect(page.getByTestId('done-items')).toContainText('Lemonade');
+      await audit(page);
+    });
+
+    test('list with measured units and item photos', async ({ api, listPage, page }) => {
+      const { code } = await api.createList('Weekend BBQ');
+      const { id } = await api.addItem(code, { name: 'Flour', quantity: 1.5, unit: 'kg', note: 'plain' });
+      await api.addItem(code, { name: 'Milk', quantity: 750, unit: 'ml' });
+      await api.addPhoto(code, id, makePng(64, 64));
+      await listPage.goto(code);
+      await expect(listPage.item('Flour').getByTestId('item-photo')).toBeVisible();
+      await expect(listPage.item('Flour').getByTestId('item-quantity')).toHaveText('1.5 kg');
+      await audit(page);
+    });
+
+    test('add form with a photo attached', async ({ api, listPage, page }) => {
+      const { code } = await api.createList();
+      await listPage.goto(code);
+      await page.getByTestId('add-photo').setInputFiles(upload('receipt-photo.png', makePng(32, 32)));
+      await expect(page.getByTestId('add-photo-chip')).toBeVisible();
+      await audit(page);
+    });
+
+    test('photo viewer dialog', async ({ api, listPage, page }) => {
+      const { code } = await api.createList();
+      const { id } = await api.addItem(code, { name: 'Soap' });
+      await api.addPhoto(code, id, makePng(120, 80));
+      await listPage.goto(code);
+      await listPage.item('Soap').getByTestId('item-photo').click();
+      await expect(page.getByTestId('photo-dialog')).toBeVisible();
+      await expect.poll(() => page.getByTestId('photo-dialog').locator('img').evaluate((i: HTMLImageElement) => i.complete)).toBe(true);
       await audit(page);
     });
 

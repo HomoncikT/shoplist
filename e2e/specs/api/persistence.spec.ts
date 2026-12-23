@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import { startServer } from '../../support/server';
+import { makePng } from '../../support/images';
 
 /** Each test boots its own server process and DB file, then stops and restarts it. */
 test.describe('persistence', () => {
@@ -46,6 +47,30 @@ test.describe('persistence', () => {
       const second = await startServer({ dbPath: first.dbPath });
       try {
         expect(await add(second.url)).toBeGreaterThan(lastId);
+      } finally {
+        await second.stop();
+      }
+    } finally {
+      await first.stop().catch(() => {});
+      for (const suffix of ['', '-wal', '-shm']) rmSync(first.dbPath + suffix, { force: true });
+    }
+  });
+  test('photos and units survive a crash (SIGKILL) restart', async () => {
+    const first = await startServer();
+    try {
+      const { code } = await (await fetch(`${first.url}/api/lists`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"Durable"}' })).json();
+      const item = await (await fetch(`${first.url}/api/lists/${code}/items`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Flour', quantity: 1.5, unit: 'kg' }) })).json();
+      const png = makePng(20, 20);
+      const put = await fetch(`${first.url}/api/lists/${code}/items/${item.id}/photo`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: new Uint8Array(png) });
+      const { photoRev } = await put.json();
+      await first.stop('SIGKILL');
+
+      const second = await startServer({ dbPath: first.dbPath });
+      try {
+        const list = (await (await fetch(`${second.url}/api/lists/${code}`)).json()) as any;
+        expect(list.items[0]).toMatchObject({ name: 'Flour', quantity: 1.5, unit: 'kg', photoRev });
+        const img = Buffer.from(await (await fetch(`${second.url}/api/lists/${code}/items/${item.id}/photo`)).arrayBuffer());
+        expect(img.equals(png)).toBe(true);
       } finally {
         await second.stop();
       }

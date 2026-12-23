@@ -9,21 +9,23 @@ Every layer below exists because it catches something the others cannot; the las
 |---|---|---|---|---|
 | **Contract** | JSON Schema in `contract/` | n/a (compile-time) | typecheck | Server, web client and tests share ONE definition of the API. Drift = compile error. |
 | **Unit / API (in-process)** | vitest + Fastify `inject` | 20 | ~1 s | Business rules: validation, trimming, isolation between lists, clear-checked. |
+| **Units + photos (browser)** | Playwright, Chromium + WebKit | 21 x 2 | ~15 s | Decimal quantities per unit, form rules follow the unit, photo attach/shrink/thumbnail/viewer/replace/remove, error paths, another viewer sees photos via polling. |
+| **Units + photos (in-process)** | vitest | 40 | ~2 s | Metric units and decimal rules (pcs whole, others 3 decimals), re-validation on unit change, photo upload by magic bytes (HTML/SVG/GIF/mislabelled rejected), 1 MiB and 50-per-list limits, cache key (`photoRev`), cascade delete, isolation between lists. |
 | **Security (in-process)** | vitest | 23 | ~2 s | Headers + strict CSP on every response kind, global and failed-lookup rate limits (incl. spoofed `X-Forwarded-For`), 413 body limit, 500-item cap, prototype-pollution and CSRF-style payloads. |
 | **Dependency audit gate** | `npm run audit:deps` + vitest | 13 | ~3 s | Fails on unaccepted high/critical advisories; allow-list entries must carry a reason and expire (max 90 days); stale entries fail too. |
 | **API contract (real HTTP)** | Playwright `request` + Ajv | 52 | ~3 s | Every endpoint and status code returns bodies that match the schemas; strict validation; hostile input never 5xx / leaks stack traces. |
 | **Concurrency** | Playwright `request`, `Promise.all` | 5 | ~2 s | 100 parallel adds, racing check/delete/clear: nothing lost, ids unique. |
 | **Persistence + test endpoint** | own server process, `SIGKILL` | 3 + 2 | ~6 s | Data survives clean stop AND crash; ids never reused after restart; the wipe-everything test endpoint is off by default. |
 | **E2E functional** | Playwright, Chromium + WebKit | 42 x 2 (+1 agent seed) | ~30 s | Real user flows, two-user sharing via polling, error handling, keyboard use, edge cases. |
-| **Accessibility** | axe-core (WCAG 2.2 AA) | 14 x 2 | ~10 s | Every key UI state, light + dark. |
+| **Accessibility** | axe-core (WCAG 2.2 AA) | 20 x 2 | ~10 s | Every key UI state, light + dark. |
 | **Theme / contrast** | Playwright + WCAG maths | 12 x 2 | ~8 s | OS light/dark mode; text contrast numbers; gradient buttons and title measured at BOTH gradient stops (axe cannot do this). |
-| **Mobile** | Pixel 7, iPhone 14 | 5 x 2 | ~10 s | Touch flow, no sideways scroll, long content, 24px targets. |
-| **Visual regression** | `toHaveScreenshot`, budget 100 px | 5 | ~5 s | Pixel baselines (light/dark/empty). Updated only by a human. |
+| **Mobile** | Pixel 7, iPhone 14 | 6 x 2 | ~10 s | Touch flow, no sideways scroll, long content, 24px targets. |
+| **Visual regression** | `toHaveScreenshot`, budget 100 px | 7 | ~5 s | Pixel baselines (light/dark/empty). Updated only by a human. |
 | **Security (real HTTP)** | Playwright `request`, private servers | 29 + 7 | ~12 s | Headers on shell/API/assets/404s, no CORS, no file exposure (traversal), injection-shaped input, no internals in errors, cross-list isolation (IDOR matrix, no enumeration), 413 / 422 caps, and rate limiting (429 + Retry-After, a VALID code is refused after too many misses, recovery). |
-| **Security (browser)** | Playwright, Chromium + WebKit | 4 x 2 | ~6 s | App works under the strict CSP with zero violations / console errors; injected inline script and `onerror` are blocked; markup in items renders as text; app cannot be framed. |
+| **Security (browser)** | Playwright, Chromium + WebKit | 5 x 2 | ~6 s | App works under the strict CSP with zero violations / console errors; injected inline script and `onerror` are blocked; markup in items renders as text; app cannot be framed. |
 | **Agent loop** | `/e2e-fix` skill + Playwright agents | n/a | on demand | Runs the suite, classifies failures (test bug / app bug / flaky), fixes only test bugs. |
 
-Totals (verified 2026-12-18): 56 vitest (20 + 23 security + 13 audit gate) + 255 Playwright tests per run (chromium 71 and webkit 71; 5 + 5 mobile; 5 visual; 98 api = 52 contract + 5 concurrency + 3 persistence + 2 test-endpoint + 29 security + 7 rate-limit).
+Totals (verified 2026-12-23): 96 vitest (20 + 23 security + 13 audit gate + 40 units/photos) + 353 Playwright tests (chromium 99 and webkit 99; 6 + 6 mobile; 7 visual; 136 api = 52 contract + 5 concurrency + 4 persistence + 2 test-endpoint + 29 security + 7 rate-limit + 34 units/photos + 3 other).
 
 ## Run it
 
@@ -86,10 +88,16 @@ Dev app: `npm run dev` (http://localhost:5173). Tests never touch it or `data/sh
 | 13 | High-severity advisory in `@fastify/static` (path traversal / route-guard bypass class) plus moderate dev-tool advisories (vite, vitest) | dependency audit gate | `@fastify/static` 11, `vite` 6.4.6, `vitest` 4.1.12; `npm audit`: 0 vulnerabilities |
 | 14 | The shared e2e server rate-limited its own parallel tests once the limiter was on (test infrastructure) | first full run after enabling it | shared server runs `RATE_LIMIT=off`; limiter behaviour is tested on private servers |
 
+| 15 | **Photo viewer did not focus its Close button** (React `autoFocus` runs before `dialog.showModal()`, which then focuses the first button) | focus assertion in the photos spec | focus the button in the effect after `showModal()` |
+| 16 | New feature safety: a photo upload is an XSS/DoS surface (HTML or SVG renamed `.jpg`, huge bodies, one list filling the disk) | written as tests first | content sniffing by magic bytes, 1 MiB limit, 50 photos per list, image served with `default-src 'none'; sandbox` + `nosniff` |
+
 ### How the security tests were proven able to fail (mutation checks, app restored afterwards)
 | Mutation of `server/src/app.ts` | Caught by |
 |---|---|
 | helmet not registered | 8 Playwright + 4 vitest failures |
+| photo magic-byte check removed | 3 + 4 failures |
+| photo GET not scoped to the list (IDOR) | 3 + 1 failures |
+| photo cap removed / `pcs` accepts fractions / constant `photoRev` / photo cache header removed | 1+1, 2+2, 1+1, 1+1 failures |
 | global limiter never trips | 3 + 3 failures |
 | failed-lookup block disabled | 2 + 5 failures |
 | item cap removed | 1 + 1 failures |
@@ -100,6 +108,7 @@ Dev app: `npm run dev` (http://localhost:5173). Tests never touch it or `data/sh
 - Visual baselines exist for macOS only (`*-darwin.png`). Linux/CI baselines are not generated.
 - CI (GitHub Actions, `.github/workflows/ci.yml`) runs typecheck, vitest, the audit gate and ALL Playwright projects. Visual baselines exist for macOS (`*-darwin.png`, local) and Linux (`*-linux.png`, CI). Linux ones come from the manual `visual-baselines.yml` workflow on the same `ubuntu-24.04` image; a human reviews and commits them. If GitHub changes the runner's fonts, regenerate them the same way.
 - Deleting an item another person already deleted probably shows an "Item not found" banner (from code reading; the e2e test only asserts the end state).
+- Photos live in the SQLite file (max 50 x 1 MiB per list), so the DB can grow; there is no per-database quota, no image re-encoding on the server and no EXIF stripping server-side (the browser re-encodes to JPEG, which drops EXIF, but a direct API client could upload raw files).
 - Not covered: load/soak beyond 100 parallel requests, DAST scanning (ZAP), real-device browsers, i18n.
 - No authentication by design: the list code IS the credential (about 30 bits). Rate limiting makes online guessing impractical; it is not a substitute for auth if the data ever becomes sensitive.
 - HSTS/HTTPS are not tested: TLS is expected to terminate at a proxy (`TRUST_PROXY=1` when behind one).

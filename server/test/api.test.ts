@@ -79,7 +79,7 @@ describe('items', () => {
       url: `/api/lists/${code}/items/${item.id}`,
       payload: { checked: true, name: 'Oat milk' },
     });
-    expect(res.json()).toEqual({ id: item.id, name: 'Oat milk', quantity: 2, note: 'bio', checked: true });
+    expect(res.json()).toEqual({ id: item.id, name: 'Oat milk', quantity: 2, unit: 'pcs', note: 'bio', checked: true, photoRev: null });
   });
 
   it('rejects renaming to empty', async () => {

@@ -191,6 +191,7 @@ test.describe('abuse limits over real HTTP', () => {
   });
 
   test(`a list holds at most ${MAX_ITEMS_PER_LIST} items (422 beyond), and deleting frees space`, async ({ request }) => {
+    test.setTimeout(90_000); // creates 500 items over HTTP: ~11 s alone, slower when the whole suite shares the machine
     const { code } = await newList(request);
     for (let batch = 0; batch < MAX_ITEMS_PER_LIST / 100; batch++) {
       const rs = await Promise.all(Array.from({ length: 100 }, (_, i) => request.post(`/api/lists/${code}/items`, { data: { name: `i${batch * 100 + i}` } })));

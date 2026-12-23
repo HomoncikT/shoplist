@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { makePng, upload } from '../support/images';
 
 /**
  * The strict CSP (no inline script/style, no eval) must not break the app, and must actually block
@@ -35,6 +36,28 @@ test.describe('content security policy in a real browser', () => {
     await page.goto('/');
     await expect(page.getByTestId('new-list-name')).toBeVisible();
 
+    expect(await violations(page)).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('the photo flow (shrink, upload, thumbnail, viewer, replace, remove) runs with zero CSP violations', async ({ page, api, listPage }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
+    page.on('pageerror', (e) => consoleErrors.push(e.message));
+    const { code } = await api.createList('CSP photos');
+    await listPage.goto(code);
+    await listPage.add('Flour', { quantity: 1.5, unit: 'kg', photo: upload('big.png', makePng(1600, 1200)) });
+    const row = listPage.item('Flour');
+    await expect(row.getByTestId('item-photo')).toBeVisible();
+    await row.getByTestId('item-photo').click();
+    await expect.poll(() => page.getByTestId('photo-dialog').locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByTestId('photo-replace').click();
+    await (await chooser).setFiles(upload('two.png', makePng(40, 40, [10, 120, 60])));
+    await expect(row.getByTestId('item-photo')).toBeVisible();
+    await row.getByTestId('item-photo').click();
+    await page.getByTestId('photo-remove').click();
+    await expect(row.getByTestId('item-photo')).toHaveCount(0);
     expect(await violations(page)).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });

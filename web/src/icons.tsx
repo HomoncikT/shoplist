@@ -15,3 +15,6 @@ export const LinkIcon = () => (
 export const CheckIcon = () => (
   <svg {...p} aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
 );
+export const CameraIcon = () => (
+  <svg {...p} aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.5" /></svg>
+);

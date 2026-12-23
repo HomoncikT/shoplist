@@ -11,10 +11,15 @@ export class Api {
     return (await res.json()) as { code: string; name: string };
   }
 
-  async addItem(code: string, item: { name: string; quantity?: number; note?: string }) {
+  async addItem(code: string, item: { name: string; quantity?: number; unit?: string; note?: string }) {
     const res = await this.request.post(`/api/lists/${code}/items`, { data: item });
     expect(res.status()).toBe(201);
     return (await res.json()) as { id: number };
+  }
+
+  async addPhoto(code: string, id: number, bytes: Buffer, type = 'image/png') {
+    const res = await this.request.put(`/api/lists/${code}/items/${id}/photo`, { headers: { 'content-type': type }, data: bytes });
+    expect(res.status()).toBe(200);
   }
 
   async deleteItem(code: string, id: number) {

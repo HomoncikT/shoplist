@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { upload } from '../support/images';
 
 /** Page object for /list/:code. Locators and user actions only; assertions stay in specs. */
 export class ListPage {
@@ -13,9 +14,14 @@ export class ListPage {
     await expect(this.page.getByTestId('list-code')).toHaveText(code);
   }
 
-  async add(name: string, opts: { quantity?: number; note?: string } = {}) {
+  async add(name: string, opts: { quantity?: number; unit?: string; note?: string; photo?: ReturnType<typeof upload> } = {}) {
     await this.page.getByTestId('add-name').fill(name);
+    if (opts.unit !== undefined) await this.page.getByTestId('add-unit').selectOption(opts.unit);
     if (opts.quantity !== undefined) await this.page.getByTestId('add-quantity').fill(String(opts.quantity));
+    if (opts.photo) {
+      await this.page.getByTestId('add-photo').setInputFiles(opts.photo);
+      await expect(this.page.getByTestId('add-photo-chip')).toBeVisible();
+    }
     if (opts.note !== undefined) await this.page.getByTestId('add-note').fill(opts.note);
     await this.page.getByTestId('add-submit').click();
   }

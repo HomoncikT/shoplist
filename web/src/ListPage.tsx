@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { api, ApiError, type Item, type ShoppingList } from './api';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { api, ApiError, photoUrl, UNITS, type Item, type ShoppingList, type Unit } from './api';
+import { formatQuantity } from './format';
+import { shrinkImage } from './photo';
 import { navigate } from './nav';
 import { rememberList } from './recent';
-import { CheckIcon, LinkIcon, PencilIcon, PlusIcon, TrashIcon } from './icons';
+import { CameraIcon, CheckIcon, LinkIcon, PencilIcon, PlusIcon, TrashIcon } from './icons';
 
 const POLL_MS = 3000;
 
@@ -100,7 +102,15 @@ export function ListPage({ code }: { code: string }) {
         </p>
       )}
 
-      <AddItemForm onAdd={(item) => run(() => api.addItem(code, item))} />
+      <AddItemForm
+        onAdd={(item, photo) =>
+          run(async () => {
+            const created = await api.addItem(code, item);
+            const blob = photo ? await photo.catch(() => null) : null;
+            if (blob) await api.uploadPhoto(code, created.id, blob);
+          })
+        }
+      />
 
       <h2>
         To buy <span data-testid="todo-count">({todo.length})</span>
@@ -111,8 +121,15 @@ export function ListPage({ code }: { code: string }) {
           <ItemRow
             key={item.id}
             item={item}
+            code={code}
             onPatch={(patch) => run(() => api.updateItem(code, item.id, patch))}
             onDelete={() => run(() => api.deleteItem(code, item.id))}
+            onPhoto={(file) =>
+              run(async () => {
+                await api.uploadPhoto(code, item.id, await shrinkImage(file));
+              })
+            }
+            onRemovePhoto={() => run(() => api.deletePhoto(code, item.id))}
           />
         ))}
       </ul>
@@ -134,8 +151,15 @@ export function ListPage({ code }: { code: string }) {
               <ItemRow
                 key={item.id}
                 item={item}
+                code={code}
                 onPatch={(patch) => run(() => api.updateItem(code, item.id, patch))}
                 onDelete={() => run(() => api.deleteItem(code, item.id))}
+                onPhoto={(file) =>
+                  run(async () => {
+                    await api.uploadPhoto(code, item.id, await shrinkImage(file));
+                  })
+                }
+                onRemovePhoto={() => run(() => api.deletePhoto(code, item.id))}
               />
             ))}
           </ul>
@@ -145,11 +169,51 @@ export function ListPage({ code }: { code: string }) {
   );
 }
 
-function AddItemForm({
-  onAdd,
-}: {
-  onAdd: (item: { name: string; quantity: number; note: string }) => void;
-}) {
+type NewItem = { name: string; quantity: number; unit: Unit; note: string };
+
+function AddItemForm({ onAdd }: { onAdd: (item: NewItem, photo: Promise<Blob> | null) => void }) {
+  const qtyRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<Promise<Blob> | null>(null);
+  const [photoName, setPhotoName] = useState('');
+  const [photoError, setPhotoError] = useState('');
+
+  // Pieces are whole numbers up to 999; measured units take decimals. Native validation does the blocking.
+  function onUnit(e: ChangeEvent<HTMLSelectElement>) {
+    const q = qtyRef.current;
+    if (!q) return;
+    const pcs = e.target.value === 'pcs';
+    q.min = pcs ? '1' : '0.001';
+    q.max = pcs ? '999' : '99999';
+    q.step = pcs ? '1' : 'any';
+  }
+
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    photoRef.current = null;
+    setPhotoError('');
+    setPhotoName(file ? file.name : '');
+    if (!file) return;
+    // Shrinks in the background; submit awaits this promise, so a quick submit cannot lose the photo.
+    const work = shrinkImage(file);
+    photoRef.current = work;
+    work.catch((err: Error) => {
+      if (photoRef.current !== work) return;
+      photoRef.current = null;
+      setPhotoName('');
+      setPhotoError(err.message);
+      input.value = '';
+    });
+  }
+
+  function clearPhoto(form: HTMLFormElement | null) {
+    photoRef.current = null;
+    setPhotoName('');
+    setPhotoError('');
+    const input = form?.elements.namedItem('photo');
+    if (input instanceof HTMLInputElement) input.value = '';
+  }
+
   // Uncontrolled on purpose: values are read from the DOM form at submit time. With controlled
   // inputs a submit that fired before React re-rendered saw a stale empty name and was silently
   // dropped (found by the rapid-fire e2e test, ~1 in 3000 adds, far more often under CPU load).
@@ -159,9 +223,19 @@ function AddItemForm({
     const data = new FormData(form);
     const name = String(data.get('name') ?? '').trim();
     if (!name) return;
-    const qty = Math.min(999, Math.max(1, parseInt(String(data.get('quantity')), 10) || 1));
-    onAdd({ name, quantity: qty, note: String(data.get('note') ?? '').trim() });
-    form.reset(); // back to the defaults: empty name, quantity 1, empty note
+    const unit = (UNITS as readonly string[]).includes(String(data.get('unit'))) ? (String(data.get('unit')) as Unit) : 'pcs';
+    const raw = parseFloat(String(data.get('quantity')));
+    const quantity =
+      unit === 'pcs'
+        ? Math.min(999, Math.max(1, Math.round(raw) || 1))
+        : Math.min(99999, Math.max(0.001, Math.round((Number.isFinite(raw) ? raw : 1) * 1000) / 1000));
+    const photo = photoRef.current;
+    photoRef.current = null;
+    onAdd({ name, quantity, unit, note: String(data.get('note') ?? '').trim() }, photo);
+    form.reset(); // back to the defaults: empty name, quantity 1, pcs, empty note, no photo
+    setPhotoName('');
+    setPhotoError('');
+    if (qtyRef.current) Object.assign(qtyRef.current, { min: '1', max: '999', step: '1' });
   }
 
   return (
@@ -175,15 +249,24 @@ function AddItemForm({
         autoComplete="off"
       />
       <input
+        ref={qtyRef}
         name="quantity"
         data-testid="add-quantity"
         type="number"
         min={1}
         max={999}
+        step={1}
         defaultValue="1"
         aria-label="Quantity"
         className="qty"
       />
+      <select name="unit" data-testid="add-unit" aria-label="Unit" defaultValue="pcs" onChange={onUnit} className="unit">
+        {UNITS.map((u) => (
+          <option key={u} value={u}>
+            {u}
+          </option>
+        ))}
+      </select>
       <input
         name="note"
         data-testid="add-note"
@@ -192,30 +275,70 @@ function AddItemForm({
         aria-label="Note"
         autoComplete="off"
       />
+      <label className="photo-pick">
+        <CameraIcon />
+        <span>{photoName ? 'Change photo' : 'Photo'}</span>
+        <input
+          type="file"
+          name="photo"
+          accept="image/*"
+          data-testid="add-photo"
+          aria-label="Attach a photo"
+          className="visually-hidden"
+          onChange={onPick}
+        />
+      </label>
       <button data-testid="add-submit" type="submit" className="primary">
         <PlusIcon /> Add
       </button>
+      {photoName && (
+        <p className="photo-chip" data-testid="add-photo-chip">
+          <span className="photo-name">{photoName}</span>
+          <button type="button" className="icon" data-testid="add-photo-clear" aria-label="Remove attached photo" onClick={(e) => clearPhoto(e.currentTarget.form)}>
+            <TrashIcon />
+          </button>
+        </p>
+      )}
+      {photoError && (
+        <p className="error photo-error" role="alert" data-testid="add-photo-error">
+          {photoError}
+        </p>
+      )}
     </form>
   );
 }
 
 function ItemRow({
   item,
+  code,
   onPatch,
   onDelete,
+  onPhoto,
+  onRemovePhoto,
 }: {
   item: Item;
-  onPatch: (patch: Partial<Omit<Item, 'id'>>) => void;
+  code: string;
+  onPatch: (patch: Partial<Omit<Item, 'id' | 'photoRev'>>) => void;
   onDelete: () => void;
+  onPhoto: (file: File) => void;
+  onRemovePhoto: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const [name, setName] = useState(item.name);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   function save() {
     const trimmed = name.trim();
     setEditing(false);
     if (trimmed && trimmed !== item.name) onPatch({ name: trimmed });
     else setName(item.name);
+  }
+
+  function picked(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // picking the same file again must still fire change
+    if (file) onPhoto(file);
   }
 
   return (
@@ -228,6 +351,11 @@ function ItemRow({
         onChange={(e) => onPatch({ checked: e.target.checked })}
         aria-label={`Mark ${item.name} as bought`}
       />
+      {item.photoRev !== null && (
+        <button type="button" className="thumb" data-testid="item-photo" aria-label={`View photo of ${item.name}`} onClick={() => setViewing(true)}>
+          <img src={photoUrl(code, item)} alt="" width={44} height={44} loading="lazy" />
+        </button>
+      )}
       <div className="grow">
         {editing ? (
           <input
@@ -258,14 +386,77 @@ function ItemRow({
         )}
       </div>
       <span className="badge" data-testid="item-quantity">
-        ×{item.quantity}
+        {formatQuantity(item)}
       </span>
+      {item.photoRev === null && (
+        <button data-testid="item-photo-add" className="icon" onClick={() => fileRef.current?.click()} aria-label={`Add photo to ${item.name}`}>
+          <CameraIcon />
+        </button>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" data-testid="item-photo-input" aria-label={`Photo file for ${item.name}`} className="visually-hidden" tabIndex={-1} onChange={picked} />
       <button data-testid="item-edit" className="icon" onClick={() => setEditing(true)} aria-label={`Edit ${item.name}`}>
         <PencilIcon />
       </button>
       <button data-testid="item-delete" className="icon danger" onClick={onDelete} aria-label={`Delete ${item.name}`}>
         <TrashIcon />
       </button>
+      {viewing && item.photoRev !== null && (
+        <PhotoDialog
+          name={item.name}
+          src={photoUrl(code, item)}
+          onClose={() => setViewing(false)}
+          onReplace={() => fileRef.current?.click()}
+          onRemove={() => {
+            setViewing(false);
+            onRemovePhoto();
+          }}
+        />
+      )}
     </li>
+  );
+}
+
+function PhotoDialog({
+  name,
+  src,
+  onClose,
+  onReplace,
+  onRemove,
+}: {
+  name: string;
+  src: string;
+  onClose: () => void;
+  onReplace: () => void;
+  onRemove: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal(); // StrictMode runs effects twice in dev
+    closeRef.current?.focus(); // React's autoFocus runs before showModal(), which then focuses the first button instead
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="photo-dialog"
+      data-testid="photo-dialog"
+      aria-label={`Photo of ${name}`}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current?.close()}
+    >
+      <img src={src} alt={`Photo of ${name}`} />
+      <div className="dialog-actions">
+        <button type="button" data-testid="photo-replace" className="ghost" onClick={() => { ref.current?.close(); onReplace(); }}>
+          <CameraIcon /> Replace
+        </button>
+        <button type="button" data-testid="photo-remove" className="ghost danger" onClick={onRemove}>
+          <TrashIcon /> Remove
+        </button>
+        <button ref={closeRef} type="button" data-testid="photo-close" className="primary" onClick={() => ref.current?.close()}>
+          Close
+        </button>
+      </div>
+    </dialog>
   );
 }

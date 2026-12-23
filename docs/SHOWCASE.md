@@ -15,7 +15,7 @@ Run it: `npm install && npm run dev` then open http://localhost:5173 (API on :30
 
 ### Live demo script (3 minutes)
 1. Home page: create a list "Weekend BBQ". Note the share code.
-2. Add items with quantity and note; tick one (it moves to "In basket", progress bar moves); rename one; delete one.
+2. Add items with quantity, a unit (e.g. 1.5 kg) and a note; attach a photo of the exact product (camera or gallery on a phone); tick one (it moves to "In basket", progress bar moves); rename one; delete one.
 3. Open the same URL in a second browser window (or a phone on the same network): add an item in one window, watch it appear in the other within ~3 s.
 4. Switch the OS to dark mode: the theme follows.
 5. Try a wrong code on the home page: friendly "No list with that code". Hammer wrong codes: you get rate-limited (429).
@@ -24,17 +24,18 @@ Run it: `npm install && npm run dev` then open http://localhost:5173 (API on :30
 
 | Layer | What it proves | Count |
 |---|---|---|
-| vitest, in-process | business rules, security headers/limits, audit-gate policy | 56 |
+| vitest, in-process | business rules, units/photos, security headers/limits, audit-gate policy | 96 |
 | API contract (real HTTP) | every endpoint/status matches the schemas; hostile input never 5xx | 52 |
 | Concurrency, persistence | 100 parallel adds; data survives clean stop AND `SIGKILL` | 5 + 3 + 2 |
-| Security (HTTP + browser) | headers, strict CSP, no file exposure, cross-list isolation, caps, rate limits | 29 + 7 + 4 x 2 |
+| Security (HTTP + browser) | headers, strict CSP, no file exposure, cross-list isolation, caps, rate limits | 29 + 7 + 5 x 2 |
+| Units + photos (HTTP + browser) | decimals per unit, upload safety (magic bytes, size, per-list cap), photo isolation, thumbnail/viewer flows, crash persistence | 34 + 21 x 2 |
 | E2E functional | real user flows incl. two-user sharing, in Chromium + WebKit | in 71 per browser |
 | Accessibility | axe WCAG 2.2 AA on every UI state, light + dark | in 71 per browser |
 | Theme / contrast | text and gradient contrast measured from rendered colours | in 71 per browser |
-| Mobile | Pixel 7 + iPhone 14 touch flow, no sideways scroll | 5 x 2 |
-| Visual regression | pixel baselines, 100 px budget, human-approved updates only | 5 |
+| Mobile | Pixel 7 + iPhone 14 touch flow, no sideways scroll | 6 x 2 |
+| Visual regression | pixel baselines, 100 px budget, human-approved updates only | 7 |
 
-**Total: 56 vitest + 255 Playwright, all green; also green at `--repeat-each=2` (510 passed).**
+**Total (2026-12-23): 96 vitest + 353 Playwright, all green locally.**
 
 Run it: `npm run test:all` (everything), `npm test` (fast), `npm run test:security`, `npm run test:a11y`, `npm run audit:deps`.
 

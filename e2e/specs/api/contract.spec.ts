@@ -139,7 +139,7 @@ test.describe('PATCH /api/lists/:code/items/:id', () => {
     const { code } = await newList(request);
     const item = await newItem(request, code, { name: 'Milk', quantity: 2, note: 'bio' });
     const res = await request.patch(`/api/lists/${code}/items/${item.id}`, { data: { checked: true, name: ' Oat milk ' } });
-    expect(await expectJson(res, 200, v.item)).toEqual({ id: item.id, name: 'Oat milk', quantity: 2, note: 'bio', checked: true });
+    expect(await expectJson(res, 200, v.item)).toEqual({ id: item.id, name: 'Oat milk', quantity: 2, unit: 'pcs', note: 'bio', checked: true, photoRev: null });
   });
 
   test('empty patch is a no-op that still returns the item', async ({ request }) => {

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/HomoncikT/shoplist/actions/workflows/ci.yml/badge.svg)](https://github.com/HomoncikT/shoplist/actions/workflows/ci.yml)
 
-Shareable shopping list. Create a list, share the 6-character code (or link), anyone with it can edit. Changes sync by polling every 3s.
+Shareable shopping list. Create a list, share the 6-character code (or link), anyone with it can edit. Changes sync by polling every 3s. Items have a metric unit (pcs, g, kg, ml, l; decimals like 1.5 kg) and an optional photo for "this exact product".
 
 Stack: React + Vite (`web/`), Fastify + SQLite (`server/`), shared JSON-Schema contract (`contract/`).
 
@@ -10,7 +10,7 @@ Stack: React + Vite (`web/`), Fastify + SQLite (`server/`), shared JSON-Schema c
 |---|---|---|
 | ![Home](docs/img/home-light.png) | ![List](docs/img/list-light.png) | ![List dark](docs/img/list-dark.png) |
 
-This repo doubles as a **testing showcase**: 56 unit tests + 255 Playwright tests (API contract, security, E2E, accessibility, mobile, visual) and an AI agent loop that runs and repairs the E2E suite. Start with the one-page case study (open `docs/showcase/index.html`), then **[docs/SHOWCASE.md](docs/SHOWCASE.md)** (walkthrough + demo script) and [TESTING.md](TESTING.md).
+This repo doubles as a **testing showcase**: 96 unit tests + 353 Playwright tests (API contract, security, E2E, accessibility, mobile, visual) and an AI agent loop that runs and repairs the E2E suite. Start with the one-page case study (open `docs/showcase/index.html`), then **[docs/SHOWCASE.md](docs/SHOWCASE.md)** (walkthrough + demo script) and [TESTING.md](TESTING.md).
 
 ## Run locally
 ```bash

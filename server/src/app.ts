@@ -14,6 +14,11 @@ import {
   itemSchema,
   MAX_BODY_BYTES,
   MAX_ITEMS_PER_LIST,
+  MAX_PCS,
+  MAX_PHOTOS_PER_LIST,
+  MAX_PHOTO_BYTES,
+  PHOTO_TYPES,
+  type Unit,
   patchItemBody,
   removedSchema,
 } from '@shoplist/contract';
@@ -32,6 +37,8 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Override MAX_ITEMS_PER_LIST (tests). */
   maxItemsPerList?: number;
+  /** Override MAX_PHOTOS_PER_LIST (tests). */
+  maxPhotosPerList?: number;
 }
 
 export interface RateLimitOptions {
@@ -79,17 +86,43 @@ interface ItemRow {
   id: number;
   name: string;
   quantity: number;
+  unit: Unit;
   note: string;
   checked: number;
+  photo_rev: number | null;
 }
 
 const toItem = (r: ItemRow) => ({
   id: r.id,
   name: r.name,
   quantity: r.quantity,
+  unit: r.unit,
   note: r.note,
   checked: r.checked === 1,
+  photoRev: r.photo_rev,
 });
+
+const ITEM_SELECT =
+  'SELECT i.id, i.name, i.quantity, i.unit, i.note, i.checked, p.rev AS photo_rev FROM items i LEFT JOIN item_photos p ON p.item_id = i.id';
+
+/** Rules the JSON schema cannot express: pieces are whole numbers (max MAX_PCS), others take up to 3 decimals. */
+export function quantityProblem(quantity: number, unit: Unit): string | null {
+  if (unit === 'pcs') {
+    if (!Number.isInteger(quantity)) return 'Quantity must be a whole number for pcs';
+    if (quantity < 1 || quantity > MAX_PCS) return `Quantity for pcs must be between 1 and ${MAX_PCS}`;
+    return null;
+  }
+  if (Math.round(quantity * 1000) / 1000 !== quantity) return 'Quantity can have at most 3 decimals';
+  return null;
+}
+
+/** The first bytes of the upload must really be the image type it claims (no HTML/SVG in disguise). */
+export function sniffImage(buf: Buffer): (typeof PHOTO_TYPES)[number] | null {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  return null;
+}
 
 export function buildApp(opts: AppOptions): FastifyInstance {
   const db = openDb(opts.dbPath);
@@ -103,6 +136,11 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     trustProxy: opts.trustProxy ?? false,
   });
   const maxItems = opts.maxItemsPerList ?? MAX_ITEMS_PER_LIST;
+  const maxPhotos = opts.maxPhotosPerList ?? MAX_PHOTOS_PER_LIST;
+  // Photo uploads are raw image bytes (not JSON, no base64 inflation). Only these three types parse.
+  app.addContentTypeParser([...PHOTO_TYPES], { parseAs: 'buffer', bodyLimit: MAX_PHOTO_BYTES }, (_req, body, done) => done(null, body));
+  let lastRev = 0;
+  const nextRev = () => (lastRev = Math.max(Date.now(), lastRev + 1)); // unique and increasing: it is the image cache key
 
   // Security headers. The CSP is strict (no inline script/style, no third parties, no framing) and
   // the app is tested to work under it. No upgrade-insecure-requests: it would break plain-http dev.
@@ -125,7 +163,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   });
   // List contents are private to whoever holds the code: never let browsers or proxies cache them.
   app.addHook('onSend', async (req, reply) => {
-    if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
+    if (req.url.startsWith('/api/') && !reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
   });
 
   const rl = opts.rateLimit === undefined ? DEFAULT_RATE_LIMIT : opts.rateLimit;
@@ -167,9 +205,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   });
 
   const listExists = db.prepare('SELECT code, name FROM lists WHERE code = ?');
-  const itemsOf = db.prepare(
-    'SELECT id, name, quantity, note, checked FROM items WHERE list_code = ? ORDER BY id',
-  );
+  const itemsOf = db.prepare(`${ITEM_SELECT} WHERE i.list_code = ? ORDER BY i.id`);
+  const itemById = db.prepare(`${ITEM_SELECT} WHERE i.id = ?`);
 
   const generateCode = (): string => {
     for (;;) {
@@ -210,7 +247,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     },
   );
 
-  app.post<{ Params: { code: string }; Body: { name: string; quantity?: number; note?: string } }>(
+  app.post<{ Params: { code: string }; Body: { name: string; quantity?: number; unit?: Unit; note?: string } }>(
     '/api/lists/:code/items',
     {
       schema: {
@@ -225,21 +262,22 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       if (count >= maxItems) return reply.code(422).send({ error: `List is full (max ${maxItems} items)` });
       const name = req.body.name.trim();
       if (!name) return reply.code(400).send({ error: 'Name is required' });
+      const unit = req.body.unit ?? 'pcs';
+      const quantity = req.body.quantity ?? 1;
+      const problem = quantityProblem(quantity, unit);
+      if (problem) return reply.code(400).send({ error: problem });
       const info = db
         .prepare(
-          'INSERT INTO items (list_code, name, quantity, note, created_at) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO items (list_code, name, quantity, unit, note, created_at) VALUES (?, ?, ?, ?, ?, ?)',
         )
-        .run(code, name, req.body.quantity ?? 1, (req.body.note ?? '').trim(), Date.now());
-      const row = db
-        .prepare('SELECT id, name, quantity, note, checked FROM items WHERE id = ?')
-        .get(info.lastInsertRowid) as ItemRow;
-      return reply.code(201).send(toItem(row));
+        .run(code, name, quantity, unit, (req.body.note ?? '').trim(), Date.now());
+      return reply.code(201).send(toItem(itemById.get(info.lastInsertRowid) as ItemRow));
     },
   );
 
   app.patch<{
     Params: { code: string; id: string };
-    Body: { name?: string; quantity?: number; note?: string; checked?: boolean };
+    Body: { name?: string; quantity?: number; unit?: Unit; note?: string; checked?: boolean };
   }>(
     '/api/lists/:code/items/:id',
     {
@@ -251,25 +289,26 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     async (req, reply) => {
       const code = normalize(req.params.code);
       const id = Number(req.params.id);
-      const existing = db
-        .prepare('SELECT id, name, quantity, note, checked FROM items WHERE id = ? AND list_code = ?')
-        .get(id, code) as ItemRow | undefined;
+      const found = itemById.get(id) as ItemRow | undefined;
+      const existing = found && (db.prepare('SELECT 1 FROM items WHERE id = ? AND list_code = ?').get(id, code) ? found : undefined);
       if (!existing) return notFound(req, reply, 'Item not found');
 
       const b = req.body ?? {};
       const name = b.name === undefined ? existing.name : b.name.trim();
       if (!name) return reply.code(400).send({ error: 'Name is required' });
-      db.prepare('UPDATE items SET name = ?, quantity = ?, note = ?, checked = ? WHERE id = ?').run(
+      const unit = b.unit ?? existing.unit;
+      const quantity = b.quantity ?? existing.quantity;
+      const problem = quantityProblem(quantity, unit);
+      if (problem) return reply.code(400).send({ error: problem });
+      db.prepare('UPDATE items SET name = ?, quantity = ?, unit = ?, note = ?, checked = ? WHERE id = ?').run(
         name,
-        b.quantity ?? existing.quantity,
+        quantity,
+        unit,
         b.note === undefined ? existing.note : b.note.trim(),
         b.checked === undefined ? existing.checked : b.checked ? 1 : 0,
         id,
       );
-      const row = db
-        .prepare('SELECT id, name, quantity, note, checked FROM items WHERE id = ?')
-        .get(id) as ItemRow;
-      return toItem(row);
+      return toItem(itemById.get(id) as ItemRow);
     },
   );
 
@@ -282,6 +321,64 @@ export function buildApp(opts: AppOptions): FastifyInstance {
         .run(Number(req.params.id), normalize(req.params.code));
       if (info.changes === 0) return notFound(req, reply, 'Item not found');
       return reply.code(204).send();
+    },
+  );
+
+  // ---- photos: one per item, raw bytes in, raw bytes out ------------------------------------
+  const itemInList = db.prepare('SELECT 1 FROM items WHERE id = ? AND list_code = ?');
+  type PhotoParams = { Params: { code: string; id: string } };
+
+  app.put<PhotoParams>(
+    '/api/lists/:code/items/:id/photo',
+    { bodyLimit: MAX_PHOTO_BYTES, schema: { response: { 200: itemSchema, 400: errorSchema, 404: errorSchema, 415: errorSchema, 422: errorSchema } } },
+    async (req, reply) => {
+      const code = normalize(req.params.code);
+      const id = Number(req.params.id);
+      if (!itemInList.get(id, code)) return notFound(req, reply, 'Item not found');
+      const body = req.body;
+      if (!Buffer.isBuffer(body)) return reply.code(415).send({ error: 'Send the image as image/jpeg, image/png or image/webp' });
+      if (body.length === 0) return reply.code(400).send({ error: 'Empty image' });
+      const real = sniffImage(body);
+      if (!real || real !== req.headers['content-type']?.split(';')[0].trim()) {
+        return reply.code(415).send({ error: 'File content does not match a supported image type (jpeg, png, webp)' });
+      }
+      const has = db.prepare('SELECT 1 FROM item_photos WHERE item_id = ?').get(id);
+      if (!has) {
+        const n = (db.prepare('SELECT COUNT(*) AS n FROM item_photos WHERE list_code = ?').get(code) as { n: number }).n;
+        if (n >= maxPhotos) return reply.code(422).send({ error: `List already has the maximum of ${maxPhotos} photos` });
+      }
+      db.prepare(
+        'INSERT INTO item_photos (item_id, list_code, mime, data, rev) VALUES (?, ?, ?, ?, ?) ON CONFLICT(item_id) DO UPDATE SET mime = excluded.mime, data = excluded.data, rev = excluded.rev',
+      ).run(id, code, real, body, nextRev());
+      return toItem(itemById.get(id) as ItemRow);
+    },
+  );
+
+  app.get<PhotoParams>('/api/lists/:code/items/:id/photo', async (req, reply) => {
+    const code = normalize(req.params.code);
+    const row = db
+      .prepare('SELECT p.mime, p.data FROM item_photos p JOIN items i ON i.id = p.item_id WHERE p.item_id = ? AND i.list_code = ?')
+      .get(Number(req.params.id), code) as { mime: string; data: Buffer } | undefined;
+    if (!row) return notFound(req, reply, 'Photo not found');
+    return reply
+      .header('content-type', row.mime)
+      // The URL carries ?v=<photoRev>, so a changed photo is a new URL and may be cached hard.
+      // `private`: it is behind the list code, so shared caches must not keep it.
+      .header('cache-control', 'private, max-age=31536000, immutable')
+      // If someone opens the image URL directly, nothing in it may run or load anything.
+      .header('content-security-policy', "default-src 'none'; sandbox")
+      .send(row.data);
+  });
+
+  app.delete<PhotoParams>(
+    '/api/lists/:code/items/:id/photo',
+    { schema: { response: { 200: itemSchema, 404: errorSchema } } },
+    async (req, reply) => {
+      const code = normalize(req.params.code);
+      const id = Number(req.params.id);
+      if (!itemInList.get(id, code)) return notFound(req, reply, 'Item not found');
+      db.prepare('DELETE FROM item_photos WHERE item_id = ?').run(id);
+      return toItem(itemById.get(id) as ItemRow);
     },
   );
 

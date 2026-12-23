@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { makePng, upload } from '../support/images';
 
 // Runs on the mobile-chrome (Pixel 7) and mobile-safari (iPhone 14) projects only.
 test.describe('mobile', () => {
@@ -42,7 +43,7 @@ test.describe('mobile', () => {
     const { code } = await api.createList();
     await listPage.goto(code);
     const vw = page.viewportSize()!.width;
-    for (const id of ['add-name', 'add-quantity', 'add-note', 'add-submit']) {
+    for (const id of ['add-name', 'add-quantity', 'add-unit', 'add-note', 'add-submit']) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box!.x, id).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, id).toBeLessThanOrEqual(vw);
@@ -53,10 +54,26 @@ test.describe('mobile', () => {
     const { code } = await api.createList();
     await api.addItem(code, { name: 'Milk' });
     await listPage.goto(code);
-    for (const id of ['item-check', 'item-edit', 'item-delete', 'add-submit', 'copy-link']) {
+    for (const id of ['item-check', 'item-edit', 'item-delete', 'item-photo-add', 'add-unit', 'add-submit', 'copy-link']) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box!.width, `${id} width`).toBeGreaterThanOrEqual(24);
       expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  test('units and photos work by touch, and a list with photos does not scroll sideways', async ({ api, listPage, page }) => {
+    const { code } = await api.createList();
+    await listPage.goto(code);
+    await listPage.add('Flour with a very long name that needs to wrap on a small screen', { quantity: 1.5, unit: 'kg', photo: upload('p.png', makePng(300, 200)) });
+    const row = listPage.item('Flour with');
+    await expect(row.getByTestId('item-quantity')).toHaveText('1.5 kg');
+    await expect(row.getByTestId('item-photo')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    const vw = page.viewportSize()!.width;
+    for (const id of ['item-photo', 'item-quantity', 'item-delete']) {
+      const box = await row.getByTestId(id).boundingBox();
+      expect(box!.x + box!.width, id).toBeLessThanOrEqual(vw);
     }
   });
 });
