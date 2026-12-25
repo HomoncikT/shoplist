@@ -7,7 +7,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "coverage": "vitest run --coverage --coverage.include='src/**' --coverage.exclude=src/index.ts --coverage.reporter=text --coverage.reporter=html --coverage.reporter=json-summary --coverage.reportsDirectory=../coverage/unit"
   },
   "dependencies": {
     "@fastify/helmet": "^13.2.1",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.0",
     "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "tsx": "^4.19.0",
     "vitest": "^4.1.12"
   }

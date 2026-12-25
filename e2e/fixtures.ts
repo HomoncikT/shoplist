@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import { ListPage } from './pages/ListPage';
 
@@ -28,7 +29,19 @@ export class Api {
   }
 }
 
-export const test = base.extend<{ api: Api; listPage: ListPage }>({
+export const test = base.extend<{ api: Api; listPage: ListPage; jsCoverage: void }>({
+  /** Coverage runs only (scripts/coverage.mjs sets COVERAGE_WEB_DIR): record the app's JS coverage in Chromium. */
+  jsCoverage: [
+    async ({ page, browserName }, use, testInfo) => {
+      const dir = process.env.COVERAGE_WEB_DIR;
+      if (!dir || browserName !== 'chromium') return use();
+      await page.coverage.startJSCoverage({ resetOnNavigation: false });
+      await use();
+      const entries = (await page.coverage.stopJSCoverage()).filter((e) => e.url.includes('/assets/'));
+      writeFileSync(`${dir}/${testInfo.testId}-${testInfo.repeatEachIndex}-${testInfo.retry}.json`, JSON.stringify(entries));
+    },
+    { auto: true },
+  ],
   api: async ({ request }, use) => use(new Api(request)),
   listPage: async ({ page }, use) => use(new ListPage(page)),
 });

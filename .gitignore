@@ -21,3 +21,6 @@ e2e/test-results/
 e2e/playwright-report/
 .idea/
 .vite/
+
+# Coverage reports (npm run coverage)
+coverage/
