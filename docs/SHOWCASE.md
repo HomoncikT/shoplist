@@ -24,18 +24,18 @@ Run it: `npm install && npm run dev` then open http://localhost:5173 (API on :30
 
 | Layer | What it proves | Count |
 |---|---|---|
-| vitest, in-process | business rules, units/photos, security headers/limits, audit-gate policy | 96 |
+| vitest, in-process | business rules, units/photos, security headers/limits, audit-gate policy, database upgrade | 101 |
 | API contract (real HTTP) | every endpoint/status matches the schemas; hostile input never 5xx | 52 |
 | Concurrency, persistence | 100 parallel adds; data survives clean stop AND `SIGKILL` | 5 + 3 + 2 |
 | Security (HTTP + browser) | headers, strict CSP, no file exposure, cross-list isolation, caps, rate limits | 29 + 7 + 5 x 2 |
-| Units + photos (HTTP + browser) | decimals per unit, upload safety (magic bytes, size, per-list cap), photo isolation, thumbnail/viewer flows, crash persistence | 34 + 21 x 2 |
-| E2E functional | real user flows incl. two-user sharing, in Chromium + WebKit | in 71 per browser |
-| Accessibility | axe WCAG 2.2 AA on every UI state, light + dark | in 71 per browser |
-| Theme / contrast | text and gradient contrast measured from rendered colours | in 71 per browser |
+| Units + photos (HTTP + browser) | decimals per unit, upload safety (magic bytes, size, per-list cap), photo isolation, thumbnail/viewer flows, crash persistence | 34 + 23 x 2 |
+| E2E functional | real user flows incl. two-user sharing, in Chromium + WebKit | in 74 per browser |
+| Accessibility | axe WCAG 2.2 AA on every UI state, light + dark | in 74 per browser |
+| Theme / contrast | text and gradient contrast measured from rendered colours | in 74 per browser |
 | Mobile | Pixel 7 + iPhone 14 touch flow, no sideways scroll | 6 x 2 |
 | Visual regression | pixel baselines, 100 px budget, human-approved updates only | 7 |
 
-**Total (2026-12-23): 96 vitest + 353 Playwright, all green locally.**
+**Total (2026-12-25): 101 vitest + 363 Playwright, all green locally. Coverage (`npm run coverage`): 99.4% of server lines, 99.3% of web lines; see TESTING.md, "Coverage".**
 
 Diagrams of the structure: [TEST-MAP.md](TEST-MAP.md).
 

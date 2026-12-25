@@ -237,16 +237,16 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
   </div>
 
   <div class="dots-box">
-    <div class="dots-head"><b>Every square is one test</b><span id="dots-status">449 tests across 6 layers. Hover a square, or pick a layer.</span></div>
+    <div class="dots-head"><b>Every square is one test</b><span id="dots-status">464 tests across 6 layers. Hover a square, or pick a layer.</span></div>
     <div class="dots" id="dots" aria-hidden="true"></div>
     <div class="legend" id="legend" role="group" aria-label="Filter tests by layer"></div>
   </div>
 
   <div class="stats" aria-label="Key numbers">
-    <div class="stat"><b data-count="96">96</b><span>unit and security tests (vitest)</span></div>
-    <div class="stat"><b data-count="353">353</b><span>Playwright tests, two browsers plus mobile</span></div>
+    <div class="stat"><b data-count="101">101</b><span>unit and security tests (vitest)</span></div>
+    <div class="stat"><b data-count="363">363</b><span>Playwright tests, two browsers plus mobile</span></div>
     <div class="stat"><b data-count="0">0</b><span>known vulnerabilities (<code>npm audit</code>)</span></div>
-    <div class="stat"><b data-count="15">15</b><span>real bugs the suite found in this repo</span></div>
+    <div class="stat"><b data-count="17">17</b><span>real bugs the suite found in this repo</span></div>
   </div>
 </header>
 
@@ -295,11 +295,11 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
 <div class="detail" id="detail" aria-live="polite"></div>
 
 <h2>Test layers</h2>
-<p class="sub">Playwright total: 353 (136 api, 99 chromium, 99 webkit, 12 mobile, 7 visual). Plus 96 vitest.</p>
-<div class="bars" role="img" aria-label="Playwright tests by project: api 136, chromium 99, webkit 99, mobile 12, visual 7">
+<p class="sub">Playwright total: 363 (136 api, 104 chromium, 104 webkit, 12 mobile, 7 visual). Plus 101 vitest.</p>
+<div class="bars" role="img" aria-label="Playwright tests by project: api 136, chromium 104, webkit 104, mobile 12, visual 7">
   <div class="bar a"><span>api (no browser)</span><div class="tr"><div class="fill" data-w="100"></div></div><b>136</b></div>
-  <div class="bar c"><span>chromium</span><div class="tr"><div class="fill" data-w="72.8"></div></div><b>99</b></div>
-  <div class="bar w"><span>webkit</span><div class="tr"><div class="fill" data-w="72.8"></div></div><b>99</b></div>
+  <div class="bar c"><span>chromium</span><div class="tr"><div class="fill" data-w="76.5"></div></div><b>104</b></div>
+  <div class="bar w"><span>webkit</span><div class="tr"><div class="fill" data-w="76.5"></div></div><b>104</b></div>
   <div class="bar m"><span>mobile</span><div class="tr"><div class="fill" data-w="8.8"></div></div><b>12</b></div>
   <div class="bar v"><span>visual</span><div class="tr"><div class="fill" data-w="5.1"></div></div><b>7</b></div>
 </div>
@@ -307,16 +307,28 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
   <thead><tr><th>Layer</th><th>What it proves</th><th>Tests</th></tr></thead>
   <tbody>
     <tr><td>API contract, real HTTP</td><td>Every endpoint and status code matches the schemas. Hostile input never causes a 5xx or leaks internals.</td><td class="n">52</td></tr>
-    <tr><td>Units and photos</td><td>Decimal rules per unit. Photo upload accepts only real JPEG, PNG and WebP (checked by content), at most 1 MiB and 50 per list, and one list can never read another list's photo.</td><td class="n">40 + 34 + 21 ×2</td></tr>
-    <tr><td>Concurrency and persistence</td><td>100 parallel adds lose nothing. Data and photos survive a clean stop and a <code>SIGKILL</code>. Ids are never reused.</td><td class="n">11</td></tr>
+    <tr><td>Units and photos</td><td>Decimal rules per unit. Photo upload accepts only real JPEG, PNG and WebP (checked by content), at most 1 MiB and 50 per list, and one list can never read another list's photo.</td><td class="n">40 + 34 + 23 ×2</td></tr>
+    <tr><td>Concurrency and persistence</td><td>100 parallel adds lose nothing. Data and photos survive a clean stop and a <code>SIGKILL</code>, and the test proves the old process is really gone. Ids are never reused.</td><td class="n">11</td></tr>
     <tr><td>Security</td><td>Headers, strict CSP in a real browser, rate limits, path traversal, injection, cross-list isolation, size caps.</td><td class="n">23 + 36 + 10</td></tr>
-    <tr><td>End-to-end</td><td>Real user flows including two people sharing a list, error handling, keyboard use, edge cases.</td><td class="n">in 99 ×2</td></tr>
-    <tr><td>Accessibility</td><td>axe-core WCAG 2.2 AA on every UI state, light and dark.</td><td class="n">in 99 ×2</td></tr>
-    <tr><td>Contrast</td><td>Text and gradient contrast measured from the rendered colours, because axe cannot see gradients.</td><td class="n">in 99 ×2</td></tr>
+    <tr><td>End-to-end</td><td>Real user flows including two people sharing a list, error handling, keyboard use, edge cases.</td><td class="n">in 104 ×2</td></tr>
+    <tr><td>Accessibility</td><td>axe-core WCAG 2.2 AA on every UI state, light and dark.</td><td class="n">in 104 ×2</td></tr>
+    <tr><td>Contrast</td><td>Text and gradient contrast measured from the rendered colours, because axe cannot see gradients.</td><td class="n">in 104 ×2</td></tr>
     <tr><td>Visual regression</td><td>Pixel baselines (macOS and Linux) with a 100 px budget. Only a human updates them.</td><td class="n">7</td></tr>
     <tr><td>Dependency audit gate</td><td>Fails on unaccepted high or critical advisories. Allow-list entries need a reason and expire in 90 days.</td><td class="n">13</td></tr>
   </tbody>
 </table></div>
+
+<h2 id="coverage">Code coverage</h2>
+<p class="sub">Lines of code that the tests actually run, measured with <code>npm run coverage</code>. The browser numbers come from the whole Playwright suite: V8 coverage of the server process, and of every Chromium page mapped back to the React source.</p>
+<div class="bars" role="img" aria-label="Line coverage: server by unit tests 99.4 percent, server by Playwright 99.4 percent, web app by Playwright 99.3 percent">
+  <div class="bar u"><span>server, vitest</span><div class="tr"><div class="fill" data-w="99.4"></div></div><b>99.4%</b></div>
+  <div class="bar a"><span>server, Playwright</span><div class="tr"><div class="fill" data-w="99.4"></div></div><b>99.4%</b></div>
+  <div class="bar c"><span>web app, Chromium</span><div class="tr"><div class="fill" data-w="99.3"></div></div><b>99.3%</b></div>
+</div>
+<div class="finds">
+  <div class="find"><p><b>The first audit found five real gaps</b> at 96.4% of web lines: the database upgrade had never run in a test, the camera button was never clicked, items in the basket were never deleted or given a photo, error messages were never shown, and the limiter's memory sweep never ran.</p><p class="by">All closed with 10 new tests. Each was proven by breaking the code it covers and watching it fail.</p></div>
+  <div class="find"><p><b>Coverage shows what ran, not what was checked.</b> Branches are lower (85% web, 94% server) and the rest is deliberate: a path no real picture can reach, and a fallback the schema makes unreachable.</p><p class="by">The mutation checks are the evidence that the assertions actually bite.</p></div>
+</div>
 
 <h2>Security checks</h2>
 <div class="table-scroll"><table>
@@ -377,6 +389,8 @@ footer { margin-top: 64px; color: var(--muted); font-size: .9rem; border-top: 1p
   <div class="find"><p><b>The visual tests were too lenient.</b> A recoloured button label passed, and the update command silently did nothing.</p><p class="by">Found by mutating the app to see if the suite noticed. Budget tightened to 100 px.</p></div>
   <div class="find"><p><b>Primary buttons had 1.6 to 3.8:1 contrast</b> and the gradient title 2.17:1. axe is blind to gradients.</p><p class="by">Found by measuring the rendered gradient stops at both ends.</p></div>
   <div class="find"><p><b>A high-severity advisory in <code>@fastify/static</code></b> plus moderate dev-tool ones.</p><p class="by">Found by the dependency audit gate. Upgraded, now zero.</p></div>
+  <div class="find"><p><b>The crash tests never crashed the server.</b> The test helper started it through the <code>tsx</code> wrapper, so <code>SIGKILL</code> killed only the wrapper. The real server kept running, and every run leaked one process: 70 were found, some a week old.</p><p class="by">Found by the coverage run, which could not finish while orphaned servers kept writing files. Fixed, and the tests now prove the old process is gone.</p></div>
+  <div class="find"><p><b>A CSP test flaked on WebKit under load</b> with "The provided value is non-finite". The error came from Playwright's own click check, not from the app.</p><p class="by">Reproduced 1 in 60, traced through the stack. Now only that internal error is ignored, and an injected app error still fails the test.</p></div>
 </div>
 
 <h2>Known gaps</h2>
@@ -401,7 +415,7 @@ npm run test:all      # vitest + every Playwright project
 npm run test:security # security specs
 npm run audit:deps    # dependency audit gate</pre>
 
-<footer>Numbers verified on 2026-12-23: 96 vitest and 353 Playwright, passing locally and in CI on Linux (all projects, including visual). The mini replica above is a simplified in-page copy of the add form, not the real app.</footer>
+<footer>Numbers verified on 2026-12-25: 101 vitest and 363 Playwright, passing locally; coverage from <code>npm run coverage</code> the same day. CI runs every project on Linux, including visual. The mini replica above is a simplified in-page copy of the add form, not the real app.</footer>
 </div>
 
 <script>
@@ -439,10 +453,10 @@ npm run audit:deps    # dependency audit gate</pre>
 
   /* ---------- test squares ---------- */
   var LAYERS = [
-    { k: 'u', name: 'vitest (unit, security, photos, audit)', n: 96, cls: 'u' },
+    { k: 'u', name: 'vitest (unit, security, photos, audit, upgrade)', n: 101, cls: 'u' },
     { k: 'a', name: 'API specs, real HTTP', n: 136, cls: 'a' },
-    { k: 'c', name: 'Chromium: flows, a11y, security, units, photos', n: 99, cls: 'c' },
-    { k: 'w', name: 'WebKit: same specs', n: 99, cls: 'w' },
+    { k: 'c', name: 'Chromium: flows, a11y, security, units, photos', n: 104, cls: 'c' },
+    { k: 'w', name: 'WebKit: same specs', n: 104, cls: 'w' },
     { k: 'm', name: 'Mobile: Pixel 7 + iPhone 14', n: 12, cls: 'm' },
     { k: 'v', name: 'Visual regression', n: 7, cls: 'v' }
   ];
@@ -467,7 +481,7 @@ npm run audit:deps    # dependency audit gate</pre>
     if (focused) dotsEl.setAttribute('data-focus', focused); else dotsEl.removeAttribute('data-focus');
     dots.forEach(function (d) { d.classList.toggle('on-f', d.dataset.k === focused); });
     var L = LAYERS.filter(function (l) { return l.k === focused; })[0];
-    $('#dots-status').textContent = L ? L.n + ' tests: ' + L.name : '449 tests across 6 layers. Hover a square, or pick a layer.';
+    $('#dots-status').textContent = L ? L.n + ' tests: ' + L.name : '464 tests across 6 layers. Hover a square, or pick a layer.';
   });
 
   /* ---------- count-up numbers and bars when scrolled into view ---------- */
@@ -476,20 +490,20 @@ npm run audit:deps    # dependency audit gate</pre>
     var t0 = performance.now();
     (function tick(t) { var p = Math.min(1, (t - t0) / 1100); node.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); })(t0);
   }
-  function fillBars() { $$('.bar .fill').forEach(function (f) { f.style.width = f.dataset.w + '%'; }); }
+  function fillBars(r) { $$('.bar .fill', r).forEach(function (f) { f.style.width = f.dataset.w + '%'; }); }
   if (reduce || !('IntersectionObserver' in window)) { fillBars(); }
   else {
     var io2 = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (!e.isIntersecting) return; io2.unobserve(e.target); if (e.target.classList.contains('bars')) fillBars(); else countUp(e.target); });
+      es.forEach(function (e) { if (!e.isIntersecting) return; io2.unobserve(e.target); if (e.target.classList.contains('bars')) fillBars(e.target); else countUp(e.target); });
     }, { threshold: .4 });
     $$('[data-count]').forEach(function (n) { io2.observe(n); });
-    io2.observe($('.bars'));
+    $$('.bars').forEach(function (b) { io2.observe(b); });
   }
 
   /* ---------- coverage matrix ---------- */
   var COLS = [[250, 'Browser UI', 'React'], [400, 'HTTP boundary', '/api/*'], [550, 'Server logic', 'Fastify'], [700, 'SQLite file', 'items + photos']];
   var ROWS = [
-    { id: 'unit', label: 'Unit + security (vitest)', c0: 2, c1: 3, note: 'app.inject(), in-memory DB', n: '96', cls: 'u',
+    { id: 'unit', label: 'Unit + security (vitest)', c0: 2, c1: 3, note: 'app.inject(), in-memory DB', n: '101', cls: 'u',
       does: 'Calls the server in-process with no network. The fastest layer and the best at pinpointing a rule that broke.',
       cmd: 'npm test', tests: ['rejects 1.5 pcs (400) but accepts 1.5 kg', 'rejects HTML named as image/jpeg by content (415)', 'caps photos per list at 50 (422); replacing is still allowed', 'a spoofed X-Forwarded-For does not reset the rate-limit budget', 'another list\'s code cannot read, replace or delete a photo'] },
     { id: 'api', label: 'API specs (real HTTP)', c0: 1, c1: 3, note: 'real server, real requests, schema-checked', n: '136', cls: 'a',
@@ -498,7 +512,7 @@ npm run audit:deps    # dependency audit gate</pre>
     { id: 'crash', label: 'Crash + persistence', c0: 1, c1: 3, note: 'kill -9, restart, read the file', n: '4', cls: 'a',
       does: 'Starts a private server, writes data, kills it with SIGKILL, restarts it on the same file and checks nothing was lost.',
       cmd: 'npx playwright test persistence --project=api', tests: ['data survives a restart (crash, no clean shutdown)', 'ids are never reused after a restart', 'photos and units survive a crash (SIGKILL) restart'] },
-    { id: 'browser', label: 'Browser flows, a11y, mobile', c0: 0, c1: 3, note: 'Chromium, WebKit, Pixel 7, iPhone 14', n: '99+99+12', cls: 'c',
+    { id: 'browser', label: 'Browser flows, a11y, mobile', c0: 0, c1: 3, note: 'Chromium, WebKit, Pixel 7, iPhone 14', n: '104+104+12', cls: 'c',
       does: 'Drives the real UI in real browsers. Test data is created through the API and asserted through the UI, so tests never depend on each other.',
       cmd: 'npm run test:e2e', tests: ['viewer: open, replace, remove, and close with Escape', 'another person sees the photo (and its removal) through polling', 'rapid-fire adds: nothing is dropped (found a real bug)', 'axe WCAG 2.2 AA on 10 UI states, light and dark', 'touch targets are at least 24x24 px; no sideways scroll'] },
     { id: 'csp', label: 'Browser security (CSP)', c0: 0, c1: 1, note: 'zero violations, injected script blocked', n: '5+5', cls: 'w',

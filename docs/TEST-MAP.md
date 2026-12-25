@@ -15,11 +15,11 @@ flowchart LR
   C["contract/<br/>one set of JSON Schemas"] -. types .-> UI
   C -. validates .-> SRV
 
-  T1["vitest, in-process<br/><b>96</b>"] --> SRV
+  T1["vitest, in-process<br/><b>101</b>"] --> SRV
   T2["API specs, real HTTP<br/><b>136</b>"] --> HTTP
   T3["Crash + persistence<br/>kill -9, restart<br/><b>4</b>"] --> HTTP
   T3 -. reads .-> DB
-  T4["Browser flows, a11y, mobile<br/>Chromium, WebKit, Pixel 7, iPhone 14<br/><b>99 + 99 + 12</b>"] --> UI
+  T4["Browser flows, a11y, mobile<br/>Chromium, WebKit, Pixel 7, iPhone 14<br/><b>104 + 104 + 12</b>"] --> UI
   T5["Browser security (CSP)<br/><b>5 + 5</b>"] --> UI
   T6["Visual regression<br/><b>7</b>"] --> UI
   T7["Dependency audit gate<br/><b>13</b>"] -. checks packages of .-> APP
@@ -27,10 +27,10 @@ flowchart LR
 
 | Layer | Runs against | What it proves | Tests |
 |---|---|---|---|
-| vitest | server code, in-memory DB | rules: units, decimals, photo checks, limits, headers | 96 |
+| vitest | server code, in-memory DB | rules: units, decimals, photo checks, limits, headers, database upgrade | 101 |
 | API specs | the real server over HTTP | every status code and body matches the schemas; upload safety; isolation between lists | 136 |
 | Crash + persistence | its own server, killed with `SIGKILL` | data and photos survive; ids are never reused | 4 |
-| Browser flows | Chromium + WebKit (+ phones) | real user journeys, two people sharing, accessibility, contrast | 99 + 99 + 12 |
+| Browser flows | Chromium + WebKit (+ phones) | real user journeys, two people sharing, accessibility, contrast | 104 + 104 + 12 |
 | Browser security | Chromium + WebKit | strict CSP, no violations, injected script blocked | 5 + 5 |
 | Visual regression | Chromium, macOS + Linux baselines | the look has not changed by accident | 7 |
 | Dependency audit | `npm audit` | no unaccepted high or critical advisories | 13 |
@@ -69,7 +69,7 @@ It never updates screenshots, never skips a test, and stops after three fix roun
 
 ```
 contract/   shared JSON Schemas and limits (single source of truth)
-server/     Fastify API + SQLite   test/  vitest (96)
+server/     Fastify API + SQLite   test/  vitest (101)
 web/        React app
 e2e/        Playwright
   specs/              browser specs: flows, a11y, theme, mobile, visual, CSP, units, photos
