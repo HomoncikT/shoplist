@@ -57,7 +57,7 @@ export const DEFAULT_RATE_LIMIT: RateLimitOptions = { max: 300, windowMs: 60_000
  * further code-based lookup is refused, hits included: refusing only misses would let a guesser
  * keep probing and simply learn which guess stops returning 429.
  */
-function createMissLimiter(max: number, windowMs: number) {
+export function createMissLimiter(max: number, windowMs: number) {
   const entries = new Map<string, { count: number; resetAt: number }>();
   const live = (key: string, now: number) => {
     const e = entries.get(key);
@@ -74,6 +74,10 @@ function createMissLimiter(max: number, windowMs: number) {
       const e = live(key, now) ?? { count: 0, resetAt: now + windowMs };
       e.count++;
       entries.set(key, e);
+    },
+    /** Number of clients currently tracked (bounded: expired entries are swept above 10 000). */
+    get size() {
+      return entries.size;
     },
   };
 }

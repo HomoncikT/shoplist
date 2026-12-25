@@ -162,4 +162,42 @@ test.describe('item photos', () => {
     await expect(listPage.item('Gone')).toHaveCount(0);
     expect((await page.request.get(`/api/lists/${code}/items/${id}/photo`)).status()).toBe(404);
   });
+
+  test('the camera button on an item opens the file picker, and the picked photo is attached', async ({ api, listPage, page }) => {
+    const { code } = await api.createList();
+    await api.addItem(code, { name: 'Glue' });
+    await listPage.goto(code);
+    const row = listPage.item('Glue');
+    const chooser = page.waitForEvent('filechooser');
+    await row.getByTestId('item-photo-add').click(); // the real button, not the hidden input
+    const picker = await chooser;
+    expect(picker.isMultiple()).toBe(false);
+    await picker.setFiles(blue());
+    await expect(row.getByTestId('item-photo')).toBeVisible();
+    await expect.poll(() => loaded(page)).toBe(true);
+  });
+
+  test('items in the basket: add a photo, remove it, then delete the item', async ({ api, listPage, page }) => {
+    const { code } = await api.createList();
+    const { id } = await api.addItem(code, { name: 'Candles' });
+    await listPage.goto(code);
+    await listPage.toggle('Candles');
+    const done = page.getByTestId('done-items');
+    const row = done.getByTestId('item').filter({ hasText: 'Candles' });
+    await expect(row).toBeVisible();
+
+    await row.getByTestId('item-photo-input').setInputFiles(red());
+    await expect(row.getByTestId('item-photo')).toBeVisible();
+    await expect.poll(async () => (await page.request.get(`/api/lists/${code}/items/${id}/photo`)).status()).toBe(200);
+
+    await row.getByTestId('item-photo').click();
+    await page.getByTestId('photo-remove').click();
+    await expect(row.getByTestId('item-photo')).toHaveCount(0);
+    await expect(row.getByTestId('item-photo-add')).toBeVisible();
+    expect((await page.request.get(`/api/lists/${code}/items/${id}/photo`)).status()).toBe(404);
+
+    await row.getByTestId('item-delete').click();
+    await expect(done.getByTestId('item')).toHaveCount(0);
+    expect((await (await page.request.get(`/api/lists/${code}`)).json()).items).toEqual([]);
+  });
 });

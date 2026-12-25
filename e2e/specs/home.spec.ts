@@ -72,4 +72,33 @@ test.describe('home: create, join, recent', () => {
     // Anchored: a plain 'List 1' substring would also match 'List 10' and 'List 11'.
     await expect(links.filter({ hasText: /^List 1\s[A-Z0-9]{6}$/ })).toHaveCount(0);
   });
+
+  test('creating a list when the server fails shows the server message and stays on home', async ({ page }) => {
+    await page.route('**/api/lists', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 503, json: { error: 'Database is busy' } }) : r.continue()));
+    await page.goto('/');
+    await page.getByTestId('create-list').click();
+    await expect(page.getByTestId('home-error')).toHaveText('Database is busy');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test('an error page that is not JSON (e.g. a proxy 502) still gives a readable message', async ({ page }) => {
+    await page.route('**/api/lists', (r) =>
+      r.request().method() === 'POST' ? r.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad Gateway</h1>' }) : r.continue(),
+    );
+    await page.goto('/');
+    await page.getByTestId('create-list').click();
+    await expect(page.getByTestId('home-error')).toHaveText('Request failed (502)');
+  });
+
+  test('corrupt saved recent lists do not break the home page', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('shoplist.recent', '{not json'));
+    await page.reload();
+    await expect(page.getByTestId('create-list')).toBeVisible();
+    await expect(page.getByTestId('recent-lists')).toHaveCount(0);
+    await page.getByTestId('create-list').click(); // and remembering a new list repairs the store
+    await expect(page.getByTestId('list-name')).toBeVisible();
+    await page.getByTestId('back-home').click();
+    await expect(page.getByTestId('recent-lists')).toBeVisible();
+  });
 });
