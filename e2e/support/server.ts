@@ -37,7 +37,10 @@ export async function startServer(opts: {
   } = {}): Promise<RunningServer> {
   const port = opts.port ?? (await freePort());
   const dbPath = opts.dbPath ?? join(tmpdir(), `shoplist-restart-${process.pid}-${Date.now()}-${port}.db`);
-  const child: ChildProcess = spawn(join(repoRoot, 'node_modules', '.bin', 'tsx'), ['server/src/index.ts'], {
+  // Node itself with tsx as a loader, NOT the tsx CLI: the CLI runs the server in a child process,
+  // so a SIGKILL hit only the wrapper, the real server kept running (a "crash" that was no crash)
+  // and every such test leaked a server process.
+  const child: ChildProcess = spawn(process.execPath, ['--import', 'tsx', 'server/src/index.ts'], {
     cwd: repoRoot,
     env: {
       ...process.env,

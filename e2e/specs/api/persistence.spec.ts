@@ -20,6 +20,7 @@ test.describe('persistence', () => {
       try {
         const code = await seed(first.url);
         await first.stop(signal);
+        await expect(fetch(`${first.url}/api/health`), 'the first server must really be gone').rejects.toThrow();
 
         const second = await startServer({ dbPath: first.dbPath });
         try {
@@ -64,6 +65,7 @@ test.describe('persistence', () => {
       const put = await fetch(`${first.url}/api/lists/${code}/items/${item.id}/photo`, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: new Uint8Array(png) });
       const { photoRev } = await put.json();
       await first.stop('SIGKILL');
+      await expect(fetch(`${first.url}/api/health`), 'the crashed server must really be gone').rejects.toThrow();
 
       const second = await startServer({ dbPath: first.dbPath });
       try {
