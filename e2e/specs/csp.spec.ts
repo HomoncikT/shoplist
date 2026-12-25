@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { collectAppErrors } from '../support/errors';
 import { makePng, upload } from '../support/images';
 
 /**
@@ -19,9 +20,7 @@ test.describe('content security policy in a real browser', () => {
     page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
 
   test('the main flows run with zero CSP violations and zero console errors', async ({ page, api, listPage }) => {
-    const consoleErrors: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
-    page.on('pageerror', (e) => consoleErrors.push(e.message));
+    const consoleErrors = collectAppErrors(page);
 
     const { code } = await api.createList('CSP flow');
     await api.addItem(code, { name: 'Milk', quantity: 2, note: 'semi-skimmed' });
@@ -41,9 +40,7 @@ test.describe('content security policy in a real browser', () => {
   });
 
   test('the photo flow (shrink, upload, thumbnail, viewer, replace, remove) runs with zero CSP violations', async ({ page, api, listPage }) => {
-    const consoleErrors: string[] = [];
-    page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()));
-    page.on('pageerror', (e) => consoleErrors.push(e.message));
+    const consoleErrors = collectAppErrors(page);
     const { code } = await api.createList('CSP photos');
     await listPage.goto(code);
     await listPage.add('Flour', { quantity: 1.5, unit: 'kg', photo: upload('big.png', makePng(1600, 1200)) });
